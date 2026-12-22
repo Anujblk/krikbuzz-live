@@ -107,7 +107,6 @@ const drainClientQueue = async (socket, client) => {
             `Sequence gap detected for ${client.matchId}: expected ${nextSeq}`
           );
 
-          // Do not skip missing sequence numbers
           socket.close(1011, 'Unable to recover missing ball');
           break;
         }
@@ -119,7 +118,7 @@ const drainClientQueue = async (socket, client) => {
         continue;
       }
 
-      // Remove any duplicate or outdated entries
+      // Remove duplicate or outdated entries
       client.pending.delete(earliestSeq);
     }
   } catch (error) {
@@ -203,7 +202,7 @@ export const attachWebSocketServer = (httpServer) => {
 
     const since = Number(sinceValue);
 
-    // Track connection health
+    // Track connection health and replay state
     const client = {
       matchId,
       lastSentSeq: since,
@@ -213,8 +212,8 @@ export const attachWebSocketServer = (httpServer) => {
       isAlive: true,
     };
 
-    // Register the client before querying the database
-    // so no live deliveries are missed during replay
+    // Register before querying the database
+    // so live deliveries are not missed during replay
     clients.set(socket, client);
 
     socket.on('pong', () => {
@@ -253,7 +252,7 @@ export const attachWebSocketServer = (httpServer) => {
         since
       );
 
-      // Add historical deliveries to the pending queue
+      // Add historical deliveries to pending queue
       for (const ball of historicalBalls) {
         addPendingBall(client, ball);
       }
@@ -306,5 +305,31 @@ export const broadcastBall = (ball) => {
     if (!client.buffering) {
       drainClientQueue(socket, client);
     }
+  }
+};
+
+// Broadcast a chat message to connected fans watching the same match
+export const broadcastChat = (matchId, message) => {
+  const chatPayload = {
+    type: 'chat',
+    id: message.id,
+    match_id: message.match_id,
+    user_id: message.user_id,
+    user_name: message.user_name,
+    text: message.text,
+    created_at: message.created_at,
+  };
+
+  for (const [socket, client] of clients.entries()) {
+    if (client.matchId !== matchId) {
+      continue;
+    }
+
+    if (socket.readyState !== WebSocket.OPEN) {
+      clients.delete(socket);
+      continue;
+    }
+
+    sendMessage(socket, chatPayload);
   }
 };

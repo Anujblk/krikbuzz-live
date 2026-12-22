@@ -10,7 +10,7 @@ import {
   authorizeAdmin,
 } from './middleware/auth.middleware.js';
 import predictionsRoutes from './routes/predictions.routes.js';
-
+import chatRoutes from './routes/chat.routes.js';
 
 
 
@@ -27,6 +27,12 @@ app.use('/api/auth', authRoutes);
 app.use('/api/matches', matchesRoutes);
 
 app.use('/api/matches/:id', predictionsRoutes);
+
+app.use('/api/matches/:id', chatRoutes);
+
+
+
+
 
 
 // Health check endpoint
