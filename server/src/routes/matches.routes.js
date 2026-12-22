@@ -4,14 +4,28 @@ import express from 'express';
 import {
   getMatches,
   getMatchBalls,
+  simulateMatch,
 } from '../controllers/matches.controller.js';
+
+import {
+  authenticateToken,
+  authorizeAdmin,
+} from '../middleware/auth.middleware.js';
 
 const router = express.Router();
 
-// Get all matches
+// GET: Retrieve all available matches
 router.get('/', getMatches);
 
-// Get ball-by-ball data for a specific match
+// GET: Retrieve ball-by-ball data
 router.get('/:id/balls', getMatchBalls);
+
+// POST: Start match simulator (admin only)
+router.post(
+  '/:id/simulate',
+  authenticateToken,
+  authorizeAdmin,
+  simulateMatch
+);
 
 export default router;

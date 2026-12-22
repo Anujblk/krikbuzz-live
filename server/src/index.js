@@ -3,11 +3,16 @@ import { pool } from './config/database.js';
 import express from 'express';
 import dotenv from 'dotenv';
 import matchesRoutes from './routes/matches.routes.js';
-
+import { createServer } from 'node:http';
+import { attachWebSocketServer } from './services/websocket.js';
 import {
   authenticateToken,
   authorizeAdmin,
 } from './middleware/auth.middleware.js';
+import predictionsRoutes from './routes/predictions.routes.js';
+
+
+
 
 dotenv.config();
 
@@ -20,6 +25,8 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 
 app.use('/api/matches', matchesRoutes);
+
+app.use('/api/matches/:id', predictionsRoutes);
 
 
 // Health check endpoint
@@ -74,6 +81,14 @@ app.get(
 
 
 // Start the server
-app.listen(PORT, () => {
+// Create the HTTP server
+const httpServer = createServer(app);
+
+// Attach WebSocket server
+attachWebSocketServer(httpServer);
+
+// Start HTTP and WebSocket on the same port
+httpServer.listen(PORT, () => {
   console.log(`Krikbuzz Live server running on port ${PORT}`);
+  console.log(`WebSocket endpoint: ws://localhost:${PORT}/ws`);
 });
