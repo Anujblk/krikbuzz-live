@@ -2168,3 +2168,65 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Keep the commentary title fixed while only its entries scroll. */
+.commentary-card {
+  display: flex;
+  flex-direction: column;
+  max-height: 500px;
+  overflow: hidden;
+  padding: 0 18px 18px;
+  background: #151F2D !important;
+  isolation: isolate;
+}
+
+.commentary-card > h2 {
+  flex: 0 0 auto;
+  z-index: 1;
+  margin: 0 -18px 10px !important;
+  padding: 18px 18px 16px !important;
+  min-height: 58px;
+  background: #182536 !important;
+  background-image: none !important;
+  border-bottom: 1px solid #3A5262;
+  box-shadow: 0 7px 14px rgba(3, 8, 15, .58);
+}
+
+.commentary-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #397F8C #142131;
+}
+
+.commentary-list::-webkit-scrollbar {
+  width: 7px;
+}
+
+.commentary-list::-webkit-scrollbar-track {
+  background: #142131;
+  border-radius: 10px;
+}
+
+.commentary-list::-webkit-scrollbar-thumb {
+  background: #397F8C;
+  border-radius: 10px;
+}
+
+@media (max-width: 600px) {
+  .commentary-card {
+    max-height: 420px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .commentary-card > h2 {
+    margin-left: -12px !important;
+    margin-right: -12px !important;
+    padding: 15px 12px !important;
+  }
+}

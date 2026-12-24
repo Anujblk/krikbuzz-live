@@ -205,6 +205,7 @@ function App() {
   const [askLoading, setAskLoading] = useState(false);
 
   const lastSeqRef = useRef(0);
+  const commentaryListRef = useRef(null);
   const matchId = match?.id;
 
   // ==========================================
@@ -503,6 +504,9 @@ function App() {
   const latestBall = [...balls].sort(
     (a, b) => Number(b.seq) - Number(a.seq)
   )[0];
+  const latestCommentary = latestBall
+    ? commentary[latestBall.seq]
+    : null;
   const latestBallIsWicket =
     latestBall?.wicket === true || latestBall?.wicket === 'true';
 
@@ -583,6 +587,17 @@ function App() {
   const recentBalls = [...currentBalls]
     .sort((a, b) => Number(b.seq) - Number(a.seq))
     .slice(0, 20);
+
+  useEffect(() => {
+    const list = commentaryListRef.current;
+
+    if (list) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [
+    latestBall?.seq,
+    latestCommentary,
+  ]);
 
   // ==========================================
   // LOGIN
@@ -1244,7 +1259,7 @@ function App() {
 
           {/* BALL-BY-BALL COMMENTARY */}
 
-          <section className="feed-card">
+          <section className="feed-card commentary-card">
             <h2>Ball-by-ball commentary</h2>
             <p className="visually-hidden" role="status" aria-live="polite">
               {latestBall
@@ -1252,44 +1267,46 @@ function App() {
                 : 'Waiting for deliveries.'}
             </p>
 
-            {recentBalls.length === 0 && (
-              <p>Waiting for deliveries...</p>
-            )}
+            <div className="commentary-list" ref={commentaryListRef}>
+              {recentBalls.length === 0 && (
+                <p>Waiting for deliveries...</p>
+              )}
 
-            {recentBalls.map((ball) => {
-              const extra = String(ball.extra || '')
-                .toLowerCase()
-                .trim()
-                .replace(/_/g, '-');
+              {[...recentBalls].reverse().map((ball) => {
+                const extra = String(ball.extra || '')
+                  .toLowerCase()
+                  .trim()
+                  .replace(/_/g, '-');
 
-              return (
-                <article className="ball-item" key={ball.seq}>
-                  <div className="ball-number">
-                    {Number(ball.over) + 1}.{ball.ball}
-                    {extra === 'wide' && ' WD'}
-                    {extra === 'no-ball' && ' NB'}
-                  </div>
+                return (
+                  <article className="ball-item" key={ball.seq}>
+                    <div className="ball-number">
+                      {Number(ball.over) + 1}.{ball.ball}
+                      {extra === 'wide' && ' WD'}
+                      {extra === 'no-ball' && ' NB'}
+                    </div>
 
-                  <div className="ball-details">
-                    <strong>
-                      {ball.wicket === true || ball.wicket === 'true'
-                        ? 'WICKET!'
-                        : `${ball.runs} run(s)`}
-                    </strong>
+                    <div className="ball-details">
+                      <strong>
+                        {ball.wicket === true || ball.wicket === 'true'
+                          ? 'WICKET!'
+                          : `${ball.runs} run(s)`}
+                      </strong>
 
-                    <p>
-                      {ball.striker || 'Batter'} vs {ball.bowler || 'Bowler'}
-                    </p>
-
-                    {commentary[ball.seq] && (
-                      <p className="ai-commentary">
-                        {commentary[ball.seq]}
+                      <p>
+                        {ball.striker || 'Batter'} vs {ball.bowler || 'Bowler'}
                       </p>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+
+                      {commentary[ball.seq] && (
+                        <p className="ai-commentary">
+                          {commentary[ball.seq]}
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </section>
 
           {/* FAN CHAT */}
