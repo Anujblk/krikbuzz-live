@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
 
-const API_BASE_URL = '/api';
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || '/api';
 
 const WS_PROTOCOL =
   window.location.protocol === 'https:' ? 'wss:' : 'ws:';
