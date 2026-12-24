@@ -1,0 +1,9 @@
+
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://krikbuzz-live-pr07.onrender.com/api/:path*"
+    }
+  ]
+}
