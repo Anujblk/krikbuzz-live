@@ -3,8 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import './App.css';
 
 const API_BASE_URL = '/api';
-const WS_PROTOCOL = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-const WS_URL = `${WS_PROTOCOL}//${window.location.host}/ws`;
+
+const WS_PROTOCOL =
+  window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+
+const WS_URL =
+  import.meta.env.VITE_WS_URL ||
+  `${WS_PROTOCOL}//${window.location.host}/ws`;
 
 // ==========================================
 // API HELPERS
