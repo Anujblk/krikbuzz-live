@@ -5,6 +5,8 @@ const VALID_BUCKETS = ['0-5', '6-10', '11+'];
 const MAX_OVERS = 20;
 
 export const submitPrediction = async (req, res) => {
+  let client;
+
   try {
     const { id: matchId } = req.params;
     const { innings, over, bucket } = req.body;
@@ -29,25 +31,30 @@ export const submitPrediction = async (req, res) => {
       });
     }
 
-    const matchResult = await pool.query(
-      'SELECT id, status FROM matches WHERE id = $1',
+    client = await pool.connect();
+    await client.query('BEGIN');
+
+    const matchResult = await client.query(
+      'SELECT id, status FROM matches WHERE id = $1 FOR UPDATE',
       [matchId]
     );
 
     if (!matchResult.rowCount) {
+      await client.query('ROLLBACK');
       return res.status(404).json({
         error: 'Match not found.',
       });
     }
 
     if (matchResult.rows[0].status !== 'live') {
+      await client.query('ROLLBACK');
       return res.status(409).json({
         error: 'Predictions are closed because this match is not live.',
       });
     }
 
     // Determine the latest cycle dynamically.
-    const cycleResult = await pool.query(
+    const cycleResult = await client.query(
       `SELECT COALESCE(MAX(cycle), 0) AS current_cycle
        FROM balls
        WHERE match_id = $1`,
@@ -60,8 +67,8 @@ export const submitPrediction = async (req, res) => {
     );
 
     // Find the active innings in the current cycle.
-    const latestBallResult = await pool.query(
-      `SELECT innings
+    const latestBallResult = await client.query(
+      `SELECT innings, "over"
        FROM balls
        WHERE match_id = $1 AND cycle = $2
        ORDER BY seq DESC
@@ -74,13 +81,14 @@ export const submitPrediction = async (req, res) => {
       : 1;
 
     if (innings !== activeInnings) {
+      await client.query('ROLLBACK');
       return res.status(409).json({
         error: `Predictions are currently available for innings ${activeInnings} only.`,
       });
     }
 
     // Calculate legal-ball progress for the active innings.
-    const progressResult = await pool.query(
+    const progressResult = await client.query(
       `SELECT COUNT(*) FILTER (
          WHERE extra IS NULL
             OR LOWER(REPLACE(extra, '_', '-'))
@@ -96,13 +104,17 @@ export const submitPrediction = async (req, res) => {
     const legalBalls = Number(progressResult.rows[0].legal_balls);
     const completedOvers = Math.floor(legalBalls / 6);
     const remainingBalls = legalBalls % 6;
+    const latestBallStartedCurrentOver =
+      latestBallResult.rowCount > 0 &&
+      Number(latestBallResult.rows[0].over) >= completedOvers;
 
     const nextOpenOver =
-      remainingBalls === 0
+      remainingBalls === 0 && !latestBallStartedCurrentOver
         ? completedOvers + 1
         : completedOvers + 2;
 
     if (nextOpenOver > MAX_OVERS || over !== nextOpenOver) {
+      await client.query('ROLLBACK');
       return res.status(409).json({
         error:
           nextOpenOver > MAX_OVERS
@@ -111,7 +123,7 @@ export const submitPrediction = async (req, res) => {
       });
     }
 
-    const result = await pool.query(
+    const result = await client.query(
       `INSERT INTO predictions
         (user_id, match_id, cycle, innings, over, bucket, points)
        VALUES ($1, $2, $3, $4, $5, $6, 0)
@@ -120,12 +132,22 @@ export const submitPrediction = async (req, res) => {
       [userId, matchId, activeCycle, innings, over, bucket]
     );
 
+    await client.query('COMMIT');
+
     return res.status(201).json({
       message: 'Prediction submitted successfully.',
       prediction: result.rows[0],
     });
 
   } catch (error) {
+    if (client) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        // The transaction may already have been rolled back.
+      }
+    }
+
     if (error.code === '23505') {
       return res.status(409).json({
         error: 'You have already submitted a prediction for this over.',
@@ -137,6 +159,8 @@ export const submitPrediction = async (req, res) => {
     return res.status(500).json({
       error: 'Unable to submit prediction.',
     });
+  } finally {
+    client?.release();
   }
 };
 

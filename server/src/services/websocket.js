@@ -32,7 +32,8 @@ const sendBall = (socket, ball) => {
 const getBallsAfter = async (matchId, seq, beforeSeq = null) => {
   const result = await pool.query(
     `SELECT match_id, seq, cycle, innings, over, ball,
-            runs, extra, wicket, striker, bowler, created_at
+            runs, extra, wicket, wicket_type, striker, bowler,
+            commentary, created_at
      FROM balls
      WHERE match_id = $1
        AND seq > $2
@@ -188,7 +189,7 @@ export const attachWebSocketServer = (httpServer) => {
     const url = new URL(request.url, 'http://localhost');
 
     const matchId = url.searchParams.get('matchId');
-    const sinceValue = url.searchParams.get('since') || '0';
+    const sinceValue = url.searchParams.get('since') ?? '0';
 
     // Validate connection parameters
     if (
@@ -233,12 +234,25 @@ export const attachWebSocketServer = (httpServer) => {
     try {
       // Verify that the match exists
       const match = await pool.query(
-        'SELECT id FROM matches WHERE id = $1',
+        `SELECT id,
+                COALESCE(
+                  (SELECT MAX(seq) FROM balls WHERE match_id = $1),
+                  0
+                ) AS latest_seq
+         FROM matches
+         WHERE id = $1`,
         [matchId]
       );
 
       if (match.rowCount === 0) {
         socket.close(1008, 'Match not found');
+        return;
+      }
+
+      const latestSeq = Number(match.rows[0].latest_seq);
+
+      if (!Number.isSafeInteger(latestSeq) || since > latestSeq) {
+        socket.close(1008, 'Invalid sequence number');
         return;
       }
 

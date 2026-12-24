@@ -6,14 +6,14 @@ import { pool } from '../config/database.js';
 
 // Validation rules for signup
 const signupSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   password: z.string().min(8),
   name: z.string().trim().min(1),
 });
 
 // Validation rules for login
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   password: z.string().min(1),
 });
 
@@ -58,7 +58,6 @@ export const signup = async (req, res) => {
     const token = generateToken(user);
 
     return res.status(201).json({
-      message: 'Account created successfully',
       token,
       user,
     });
@@ -122,7 +121,6 @@ export const login = async (req, res) => {
     const token = generateToken(user);
 
     return res.status(200).json({
-      message: 'Login successful',
       token,
       user: {
         id: user.id,

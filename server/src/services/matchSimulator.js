@@ -14,6 +14,7 @@ const MAX_WICKETS = 10;
 
 let simulatorRunning = false;
 let simulatorTimer = null;
+let simulatorStarting = null;
 
 const isLegalDelivery = (extra) => {
   const value = String(extra || '').toLowerCase().replace(/_/g, '-');
@@ -90,7 +91,7 @@ const inningsEnded = (stats) =>
   stats.wickets >= MAX_WICKETS ||
   stats.legalBalls >= MAX_OVERS * 6;
 
-const calculatePredictionPoints = (actualRuns, predictedBucket) => {
+export const calculatePredictionPoints = (actualRuns, predictedBucket) => {
   let actualBucket;
 
   if (actualRuns <= 5) actualBucket = '0-5';
@@ -166,9 +167,8 @@ const scoreCompletedOver = async (
 /*
  * Save one delivery.
  *
- * When both innings are complete, the next delivery automatically
- * starts a new cycle. The match ID remains "demo" and seq continues
- * increasing across every cycle.
+ * The match ID remains "demo" and seq continues increasing across
+ * the match's cycle history.
  */
 const saveDelivery = async (delivery) => {
   const client = await pool.connect();
@@ -211,7 +211,7 @@ const saveDelivery = async (delivery) => {
       const chaseCompleted = secondInnings.runs >= target;
       const secondInningsEnded = inningsEnded(secondInnings);
 
-      // Both innings have finished. Begin a fresh cycle automatically.
+      // Continue with a new demo cycle while keeping the match live.
       if (chaseCompleted || secondInningsEnded) {
         console.log(
           `Cycle ${cycle} completed. ` +
@@ -221,14 +221,12 @@ const saveDelivery = async (delivery) => {
 
         cycle += 1;
         innings = 1;
-
         firstInnings = {
           deliveries: 0,
           legalBalls: 0,
           runs: 0,
           wickets: 0,
         };
-
         secondInnings = {
           deliveries: 0,
           legalBalls: 0,
@@ -393,6 +391,17 @@ const generateBallCommentary = async (ball) => {
   try {
     const commentary = await getCommentary(ball);
 
+    const result = await pool.query(
+      `UPDATE balls
+       SET commentary = $1
+       WHERE match_id = $2 AND seq = $3`,
+      [commentary, ball.match_id, ball.seq]
+    );
+
+    if (result.rowCount !== 1) {
+      throw new Error(`Delivery ${ball.seq} was not found for commentary.`);
+    }
+
     broadcastCommentary(ball.match_id, {
       seq: Number(ball.seq),
       text: commentary,
@@ -443,39 +452,49 @@ export const startMatchSimulator = async () => {
     return;
   }
 
-  // A previously completed demo match is reopened for continuous cycles.
-  const match = await pool.query(
-    `UPDATE matches
-     SET status = 'live'
-     WHERE id = $1
-     RETURNING id, status`,
-    [MATCH_ID]
-  );
-
-  if (!match.rowCount) {
-    throw new Error('Demo match does not exist.');
+  if (simulatorStarting) {
+    return simulatorStarting;
   }
 
-  const currentCycle = await pool.query(
-    `SELECT COALESCE(MAX(cycle), 0) AS current_cycle
-     FROM balls
-     WHERE match_id = $1`,
-    [MATCH_ID]
-  );
+  simulatorStarting = (async () => {
+    const match = await pool.query(
+      `UPDATE matches
+       SET status = 'live'
+       WHERE id = $1
+       RETURNING id`,
+      [MATCH_ID]
+    );
 
-  const cycle = Math.max(
-    1,
-    Number(currentCycle.rows[0].current_cycle)
-  );
+    if (!match.rowCount) {
+      throw new Error('Demo match does not exist.');
+    }
 
-  simulatorRunning = true;
+    const currentCycle = await pool.query(
+      `SELECT COALESCE(MAX(cycle), 0) AS current_cycle
+       FROM balls
+       WHERE match_id = $1`,
+      [MATCH_ID]
+    );
 
-  console.log(
-    `Krikbuzz Live simulator started. ` +
-    `Match: ${MATCH_ID}, current cycle: ${cycle}.`
-  );
+    const cycle = Math.max(
+      1,
+      Number(currentCycle.rows[0].current_cycle)
+    );
 
-  generateNextBall();
+    simulatorRunning = true;
+
+    console.log(
+      `Krikbuzz Live simulator started. Match: ${MATCH_ID}, current cycle: ${cycle}.`
+    );
+
+    generateNextBall();
+  })();
+
+  try {
+    await simulatorStarting;
+  } finally {
+    simulatorStarting = null;
+  }
 };
 
 export const stopMatchSimulator = () => {

@@ -51,7 +51,8 @@ export const getMatchBalls = async (req, res) => {
 
     const result = await pool.query(
       `SELECT match_id, seq, cycle, innings, over, ball,
-              runs, extra, wicket, striker, bowler, created_at
+              runs, extra, wicket, wicket_type, striker, bowler,
+              commentary, created_at
        FROM balls
        WHERE match_id = $1 AND seq > $2
        ORDER BY seq ASC`,

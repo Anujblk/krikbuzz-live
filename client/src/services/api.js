@@ -1,5 +1,5 @@
 
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = '/api';
 
 // Common API response handler
 async function handleResponse(response) {

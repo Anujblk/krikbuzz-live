@@ -7,7 +7,10 @@
 
 // Check whether a delivery is legal
 export const isLegalDelivery = (ball) => {
-  const extraType = ball.extra?.toLowerCase();
+  const extraType = String(ball.extra || '')
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, '-');
 
   // Wides and no-balls are not legal deliveries
   return extraType !== 'wide' && extraType !== 'no-ball';

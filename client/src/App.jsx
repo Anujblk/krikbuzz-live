@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
 
-const API_BASE_URL = 'http://localhost:5001/api';
-const WS_URL = 'ws://localhost:5001/ws';
+const API_BASE_URL = '/api';
+const WS_PROTOCOL = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const WS_URL = `${WS_PROTOCOL}//${window.location.host}/ws`;
 
 // ==========================================
 // API HELPERS
@@ -27,7 +28,9 @@ async function getMatchBalls(matchId, since = 0) {
   const data = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.error || 'Unable to fetch match balls');
+    throw new Error(
+      data.message || data.error || 'Unable to fetch match balls'
+    );
   }
 
   return data;
@@ -180,6 +183,7 @@ function App() {
 
   // Leaderboard
   const [leaderboard, setLeaderboard] = useState([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(true);
   const [leaderboardError, setLeaderboardError] = useState('');
 
   // Fan Chat
@@ -195,6 +199,7 @@ function App() {
   const [askLoading, setAskLoading] = useState(false);
 
   const lastSeqRef = useRef(0);
+  const matchId = match?.id;
 
   // ==========================================
   // LOAD MATCH INFORMATION
@@ -217,19 +222,54 @@ function App() {
 
         if (cancelled) return;
 
+        setMatch(selectedMatch);
+
         const ballData = await getMatchBalls(selectedMatch.id, 0);
 
         if (cancelled) return;
 
-        const historicalBalls = ballData.balls || [];
+        if (!Array.isArray(ballData.balls)) {
+          throw new Error('Invalid match history response');
+        }
 
-        lastSeqRef.current = historicalBalls.reduce(
+        const historicalBalls = ballData.balls;
+        const historicalLastSeq = historicalBalls.reduce(
           (max, ball) => Math.max(max, Number(ball.seq)),
           0
         );
+        lastSeqRef.current = Math.max(
+          lastSeqRef.current,
+          historicalLastSeq
+        );
 
-        setBalls(historicalBalls);
-        setMatch(selectedMatch);
+        setBalls((previous) => {
+          const merged = new Map(
+            previous.map((ball) => [Number(ball.seq), ball])
+          );
+
+          for (const ball of historicalBalls) {
+            const seq = Number(ball.seq);
+            const existing = merged.get(seq);
+            merged.set(seq, {
+              ...existing,
+              ...ball,
+              commentary: ball.commentary ?? existing?.commentary,
+            });
+          }
+
+          return [...merged.values()].sort(
+            (left, right) => Number(left.seq) - Number(right.seq)
+          );
+        });
+        setCommentary((previous) => ({
+          ...previous,
+          ...Object.fromEntries(
+            historicalBalls
+              .filter((ball) => ball.commentary)
+              .map((ball) => [Number(ball.seq), ball.commentary])
+          ),
+        }));
+        setError('');
       } catch (err) {
         if (!cancelled) {
           setError(err.message || 'Unable to load match');
@@ -249,7 +289,7 @@ function App() {
   // ==========================================
 
   useEffect(() => {
-    if (!match) return;
+    if (!matchId) return;
 
     let socket = null;
     let reconnectTimer = null;
@@ -262,7 +302,7 @@ function App() {
       const lastReceivedSeq = Number(lastSeqRef.current) || 0;
 
       const wsUrl =
-        `${WS_URL}?matchId=${encodeURIComponent(match.id)}` +
+        `${WS_URL}?matchId=${encodeURIComponent(matchId)}` +
         `&since=${lastReceivedSeq}`;
 
       console.log('Connecting WebSocket:', wsUrl);
@@ -297,6 +337,8 @@ function App() {
               return;
             }
 
+            setError('');
+
             // Detect missing deliveries.
             const expectedSeq = lastSeqRef.current + 1;
 
@@ -321,6 +363,13 @@ function App() {
                 (a, b) => Number(a.seq) - Number(b.seq)
               );
             });
+
+            if (message.commentary) {
+              setCommentary((previous) => ({
+                ...previous,
+                [seq]: message.commentary,
+              }));
+            }
 
             console.log('Live ball received:', seq);
             return;
@@ -403,28 +452,30 @@ function App() {
         }
       }
     };
-  }, [match]);
+  }, [matchId]);
 
   // ==========================================
   // LEADERBOARD
   // ==========================================
 
   useEffect(() => {
-    if (!match) return;
+    if (!matchId) return;
 
     let cancelled = false;
 
     async function loadLeaderboard() {
       try {
-        const data = await getLeaderboard(match.id);
+        const data = await getLeaderboard(matchId);
 
         if (!cancelled) {
           setLeaderboard(data.leaderboard || []);
           setLeaderboardError('');
+          setLeaderboardLoading(false);
         }
       } catch (err) {
         if (!cancelled) {
           setLeaderboardError(err.message || 'Unable to load leaderboard');
+          setLeaderboardLoading(false);
         }
       }
     }
@@ -437,7 +488,7 @@ function App() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [match]);
+  }, [matchId]);
 
   // ==========================================
   // SCOREBOARD CALCULATIONS
@@ -446,8 +497,10 @@ function App() {
   const latestBall = [...balls].sort(
     (a, b) => Number(b.seq) - Number(a.seq)
   )[0];
+  const latestBallIsWicket =
+    latestBall?.wicket === true || latestBall?.wicket === 'true';
 
-  const currentCycle = Number(latestBall?.cycle ?? 3);
+  const currentCycle = Number(latestBall?.cycle ?? 1);
   const currentInnings = Number(latestBall?.innings ?? 1);
 
   const currentBalls = latestBall
@@ -476,10 +529,7 @@ function App() {
     return !['wide', 'no-ball'].includes(extra);
   }).length;
 
-  // Use the actual over and ball values from the latest backend delivery.
-  const overs = latestBall
-    ? `${Number(latestBall.over) + 1}.${Number(latestBall.ball)}`
-    : '0.0';
+  const overs = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
 
   const runRate =
     legalBalls > 0
@@ -487,8 +537,8 @@ function App() {
       : '0.00';
 
   const teams = match?.teams || {};
-  const team1 = teams.team1?.name || 'India';
-  const team2 = teams.team2?.name || 'Australia';
+  const team1 = teams.team1?.name || 'Team 1';
+  const team2 = teams.team2?.name || 'Team 2';
 
   // The demo simulator bats team1 in innings 1 and team2 in innings 2.
   const battingTeam = currentInnings === 1 ? team1 : team2;
@@ -515,9 +565,14 @@ function App() {
   const matchStatus = String(match?.status || 'live').toLowerCase();
   const isChase = currentInnings === 2;
 
+  const completedOvers = Math.floor(legalBalls / 6);
+  const currentOverStarted =
+    latestBall &&
+    Number(latestBall.over) >= completedOvers;
   const nextOver =
-    Math.floor(legalBalls / 6) +
-    (legalBalls % 6 === 0 ? 1 : 2);
+    legalBalls % 6 === 0 && !currentOverStarted
+      ? completedOvers + 1
+      : completedOvers + 2;
 
   const recentBalls = [...currentBalls]
     .sort((a, b) => Number(b.seq) - Number(a.seq))
@@ -776,13 +831,15 @@ function App() {
 
         <div className="connection">
           <span className={connection === 'Live' ? 'live-dot' : 'offline-dot'} />
-          {connection}
+          <span aria-live="polite">{connection}</span>
         </div>
       </header>
 
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
 
-      {!match && !error && <p>Loading match information...</p>}
+      {!match && !error && (
+        <p aria-live="polite">Loading match information...</p>
+      )}
 
       {match && (
         <>
@@ -790,7 +847,7 @@ function App() {
           {/* SCOREBOARD */}
 
           <section className="score-card">
-            <p className="match-label">LIVE MATCH CENTRE</p>
+            <p className="match-label">SIMULATED MATCH CENTRE</p>
 
             <div
               className="innings-banner"
@@ -934,7 +991,11 @@ function App() {
                   <form onSubmit={handleLogin}>
                     <h3>Welcome back</h3>
 
+                    <label className="visually-hidden" htmlFor="login-email">
+                      Email address
+                    </label>
                     <input
+                      id="login-email"
                       type="email"
                       placeholder="Email address"
                       value={email}
@@ -943,8 +1004,12 @@ function App() {
                       required
                     />
 
+                    <label className="visually-hidden" htmlFor="login-password">
+                      Password
+                    </label>
                     <div className="password-wrapper">
                       <input
+                        id="login-password"
                         type={showPassword ? 'text' : 'password'}
                         placeholder="Password"
                         value={password}
@@ -972,7 +1037,11 @@ function App() {
                   <form onSubmit={handleRegister}>
                     <h3>Create your account</h3>
 
+                    <label className="visually-hidden" htmlFor="register-name">
+                      Full name
+                    </label>
                     <input
+                      id="register-name"
                       type="text"
                       placeholder="Full name"
                       value={name}
@@ -982,7 +1051,11 @@ function App() {
                       required
                     />
 
+                    <label className="visually-hidden" htmlFor="register-email">
+                      Email address
+                    </label>
                     <input
+                      id="register-email"
                       type="email"
                       placeholder="Email address"
                       value={email}
@@ -991,8 +1064,12 @@ function App() {
                       required
                     />
 
+                    <label className="visually-hidden" htmlFor="register-password">
+                      Create password
+                    </label>
                     <div className="password-wrapper">
                       <input
+                        id="register-password"
                         type={showPassword ? 'text' : 'password'}
                         placeholder="Create password (minimum 8 characters)"
                         value={password}
@@ -1013,8 +1090,12 @@ function App() {
                       </button>
                     </div>
 
+                    <label className="visually-hidden" htmlFor="confirm-password">
+                      Confirm password
+                    </label>
                     <div className="password-wrapper">
                       <input
+                        id="confirm-password"
                         type={showConfirmPassword ? 'text' : 'password'}
                         placeholder="Confirm password"
                         value={confirmPassword}
@@ -1044,8 +1125,8 @@ function App() {
                   </form>
                 )}
 
-                {authError && <p className="error">{authError}</p>}
-                {authSuccess && <p className="success">{authSuccess}</p>}
+                {authError && <p className="error" role="alert">{authError}</p>}
+                {authSuccess && <p className="success" role="status">{authSuccess}</p>}
               </>
             )}
           </section>
@@ -1098,11 +1179,11 @@ function App() {
             </form>
 
             {predictionMessage && (
-              <p className="success">{predictionMessage}</p>
+              <p className="success" role="status">{predictionMessage}</p>
             )}
 
             {predictionError && (
-              <p className="error">{predictionError}</p>
+              <p className="error" role="alert">{predictionError}</p>
             )}
           </section>
 
@@ -1113,11 +1194,15 @@ function App() {
             <p>Top players based on prediction points.</p>
 
             {leaderboardError && (
-              <p className="error">{leaderboardError}</p>
+              <p className="error" role="alert">{leaderboardError}</p>
             )}
 
             {!leaderboardError && leaderboard.length === 0 && (
-              <p>No leaderboard entries available yet.</p>
+              <p>
+                {leaderboardLoading
+                  ? 'Loading leaderboard...'
+                  : 'No leaderboard entries available yet.'}
+              </p>
             )}
 
             {leaderboard.length > 0 && (
@@ -1155,6 +1240,11 @@ function App() {
 
           <section className="feed-card">
             <h2>Ball-by-ball commentary</h2>
+            <p className="visually-hidden" role="status" aria-live="polite">
+              {latestBall
+                ? `Latest delivery ${Number(latestBall.over) + 1}.${latestBall.ball}: ${latestBallIsWicket ? 'wicket' : `${latestBall.runs} runs`}${commentary[latestBall.seq] ? `. ${commentary[latestBall.seq]}` : ''}`
+                : 'Waiting for deliveries.'}
+            </p>
 
             {recentBalls.length === 0 && (
               <p>Waiting for deliveries...</p>
@@ -1202,7 +1292,13 @@ function App() {
             <h2>Fan Chat</h2>
             <p>Discuss the match with other fans in real time.</p>
 
-            <div className="chat-messages">
+            <div
+              className="chat-messages"
+              role="log"
+              aria-label="Match chat messages"
+              aria-live="polite"
+              aria-relevant="additions"
+            >
               {chatMessages.length === 0 && (
                 <p>No messages yet. Start the conversation!</p>
               )}
@@ -1224,7 +1320,11 @@ function App() {
             {!user && <p>Please log in to send messages.</p>}
 
             <form onSubmit={handleSendChat}>
+              <label className="visually-hidden" htmlFor="chat-message">
+                Write a chat message
+              </label>
               <textarea
+                id="chat-message"
                 value={chatText}
                 onChange={(event) => setChatText(event.target.value)}
                 placeholder="Write your message..."
@@ -1243,7 +1343,7 @@ function App() {
               </button>
             </form>
 
-            {chatError && <p className="error">{chatError}</p>}
+            {chatError && <p className="error" role="alert">{chatError}</p>}
           </section>
 
           {/* ASK THE MATCH */}
@@ -1259,7 +1359,11 @@ function App() {
             {!user && <p>Please log in to ask a question.</p>}
 
             <form onSubmit={handleAskQuestion}>
+              <label className="visually-hidden" htmlFor="ask-question">
+                Ask a question about this match
+              </label>
               <textarea
+                id="ask-question"
                 value={question}
                 onChange={(event) => {
                   setQuestion(event.target.value);
@@ -1281,10 +1385,10 @@ function App() {
               </button>
             </form>
 
-            {askError && <p className="error">{askError}</p>}
+            {askError && <p className="error" role="alert">{askError}</p>}
 
             {answer && (
-              <div className="ai-answer">
+              <div className="ai-answer" role="status" aria-live="polite">
                 <strong>AI Match Assistant</strong>
                 <p>{answer}</p>
               </div>
