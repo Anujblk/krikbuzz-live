@@ -2,65 +2,98 @@
 import { pool } from '../config/database.js';
 
 const VALID_BUCKETS = ['0-5', '6-10', '11+'];
+const MAX_OVERS = 20;
 
-// Submit a prediction
 export const submitPrediction = async (req, res) => {
   try {
     const { id: matchId } = req.params;
     const { innings, over, bucket } = req.body;
     const userId = req.user.id;
 
-    // Validate innings and over
     if (
       !Number.isSafeInteger(innings) ||
       innings < 1 ||
       innings > 2 ||
       !Number.isSafeInteger(over) ||
-      over < 1
+      over < 1 ||
+      over > MAX_OVERS
     ) {
       return res.status(400).json({
-        error: 'Invalid innings or over.',
+        error: 'Invalid innings or over. T20 matches have two innings and 20 overs per innings.',
       });
     }
 
-    // Validate prediction bucket
     if (!VALID_BUCKETS.includes(bucket)) {
       return res.status(400).json({
         error: 'Bucket must be 0-5, 6-10, or 11+.',
       });
     }
 
-    // Verify that the match exists
-    const match = await pool.query(
-      'SELECT id FROM matches WHERE id = $1',
+    const matchResult = await pool.query(
+      'SELECT id, status FROM matches WHERE id = $1',
       [matchId]
     );
 
-    if (match.rowCount === 0) {
+    if (!matchResult.rowCount) {
       return res.status(404).json({
         error: 'Match not found.',
       });
     }
 
-    // Get the current cycle and count legal deliveries
-    const matchProgress = await pool.query(
-      `SELECT
-         COALESCE(MAX(cycle), 1) AS cycle,
-         COUNT(*) FILTER (
-           WHERE extra IS NULL
-              OR LOWER(extra) NOT IN ('wide', 'no-ball')
-         ) AS legal_balls
+    if (matchResult.rows[0].status !== 'live') {
+      return res.status(409).json({
+        error: 'Predictions are closed because this match is not live.',
+      });
+    }
+
+    // Determine the latest cycle dynamically.
+    const cycleResult = await pool.query(
+      `SELECT COALESCE(MAX(cycle), 0) AS current_cycle
        FROM balls
-       WHERE match_id = $1
-         AND innings = $2`,
-      [matchId, innings]
+       WHERE match_id = $1`,
+      [matchId]
     );
 
-    const cycle = Number(matchProgress.rows[0].cycle);
-    const legalBalls = Number(matchProgress.rows[0].legal_balls);
+    const activeCycle = Math.max(
+      1,
+      Number(cycleResult.rows[0].current_cycle)
+    );
 
-    // Determine which over is currently open for prediction.
-    // The API uses 1-based over numbering.
+    // Find the active innings in the current cycle.
+    const latestBallResult = await pool.query(
+      `SELECT innings
+       FROM balls
+       WHERE match_id = $1 AND cycle = $2
+       ORDER BY seq DESC
+       LIMIT 1`,
+      [matchId, activeCycle]
+    );
+
+    const activeInnings = latestBallResult.rowCount
+      ? Number(latestBallResult.rows[0].innings)
+      : 1;
+
+    if (innings !== activeInnings) {
+      return res.status(409).json({
+        error: `Predictions are currently available for innings ${activeInnings} only.`,
+      });
+    }
+
+    // Calculate legal-ball progress for the active innings.
+    const progressResult = await pool.query(
+      `SELECT COUNT(*) FILTER (
+         WHERE extra IS NULL
+            OR LOWER(REPLACE(extra, '_', '-'))
+               NOT IN ('wide', 'no-ball')
+       ) AS legal_balls
+       FROM balls
+       WHERE match_id = $1
+         AND cycle = $2
+         AND innings = $3`,
+      [matchId, activeCycle, innings]
+    );
+
+    const legalBalls = Number(progressResult.rows[0].legal_balls);
     const completedOvers = Math.floor(legalBalls / 6);
     const remainingBalls = legalBalls % 6;
 
@@ -69,21 +102,22 @@ export const submitPrediction = async (req, res) => {
         ? completedOvers + 1
         : completedOvers + 2;
 
-    // Only the next over can receive predictions
-    if (over !== nextOpenOver) {
+    if (nextOpenOver > MAX_OVERS || over !== nextOpenOver) {
       return res.status(409).json({
-        error: `Predictions are currently open only for over ${nextOpenOver}.`,
+        error:
+          nextOpenOver > MAX_OVERS
+            ? 'No further over predictions are available.'
+            : `Predictions are currently open only for over ${nextOpenOver}.`,
       });
     }
 
-    // Save the prediction
     const result = await pool.query(
       `INSERT INTO predictions
         (user_id, match_id, cycle, innings, over, bucket, points)
        VALUES ($1, $2, $3, $4, $5, $6, 0)
        RETURNING id, user_id, match_id, cycle,
                  innings, over, bucket, points, created_at`,
-      [userId, matchId, cycle, innings, over, bucket]
+      [userId, matchId, activeCycle, innings, over, bucket]
     );
 
     return res.status(201).json({
@@ -92,7 +126,6 @@ export const submitPrediction = async (req, res) => {
     });
 
   } catch (error) {
-    // Prevent duplicate predictions
     if (error.code === '23505') {
       return res.status(409).json({
         error: 'You have already submitted a prediction for this over.',
@@ -107,7 +140,6 @@ export const submitPrediction = async (req, res) => {
   }
 };
 
-// Get leaderboard
 export const getLeaderboard = async (req, res) => {
   try {
     const { id: matchId } = req.params;
@@ -117,7 +149,7 @@ export const getLeaderboard = async (req, res) => {
       [matchId]
     );
 
-    if (match.rowCount === 0) {
+    if (!match.rowCount) {
       return res.status(404).json({
         error: 'Match not found.',
       });

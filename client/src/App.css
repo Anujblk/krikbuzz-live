@@ -1,184 +1,2158 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
 
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  font-family: 'Inter', Arial, sans-serif;
+  color: #F4F8FC;
+  background: #0B1220;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --gold: #E5B44C;
+  --gold-light: #FFE09A;
+  --bg: #0B1220;
+  --card: #151F30;
+  --card-light: #202D42;
+  --border: #2B3A50;
+  --muted: #9AAAC0;
+  --green: #22C98B;
+  --red: #ff737e;
 }
 
-.hero {
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(ellipse at 50% -15%, rgba(229,180,76,.12), transparent 42%),
+    var(--bg);
+  color: #F4F8FC;
+  font-family: 'Inter', Arial, sans-serif;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dashboard {
+  width: min(100% - 36px, 920px);
+  margin: 0 auto;
+  padding-bottom: 70px;
+}
+
+/* HEADER */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 27px 2px;
+  margin-bottom: 10px;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: 2.5px;
+}
+
+.topbar h1 span {
+  color: var(--gold);
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #c1c7d0;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 14px;
+  background: rgba(255,255,255,.035);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+}
+
+.live-dot,
+.offline-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.live-dot {
+  background: var(--green);
+  box-shadow: 0 0 12px rgba(34,201,139,.8);
+  animation: livePulse 1.8s infinite;
+}
+
+.offline-dot {
+  background: var(--gold);
+}
+
+@keyframes livePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34,201,139,.45); }
+  50% { box-shadow: 0 0 0 6px rgba(34,201,139,0); }
+}
+
+/* CARDS */
+
+.score-card,
+.feed-card {
   position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #181e29, #111620);
+  border: 1px solid var(--border);
+  border-radius: 19px;
+  padding: 26px;
+  margin-bottom: 20px;
+  box-shadow: 0 12px 35px rgba(0,0,0,.18);
+  transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease;
+  animation: cardAppear .45s ease both;
+}
 
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
+.feed-card:hover,
+.score-card:hover {
+  border-color: rgba(229,180,76,.38);
+  box-shadow: 0 14px 38px rgba(0,0,0,.28);
+}
+
+@keyframes cardAppear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
-#center {
+.feed-card h2 {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -.5px;
+}
+
+.feed-card > p {
+  color: #aeb6c3;
+  text-align: center;
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+.match-label {
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2.5px;
+  text-align: center;
+}
+
+/* SCOREBOARD */
+
+.score-card {
+  padding: 32px 28px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(229,180,76,.13), transparent 60%),
+    linear-gradient(145deg, #1a202c, #111620);
+}
+
+.teams {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 22px;
+  margin: 27px 0 20px;
+}
+
+.teams h2 {
+  font-size: 23px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.teams span {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.score {
+  text-align: center;
+}
+
+.score strong {
+  display: block;
+  font-size: clamp(48px, 10vw, 76px);
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -4px;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #fff, #c9ced8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.score p {
+  margin: 9px 0;
+  color: #aeb6c3;
+  font-size: 14px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  margin-top: 27px;
+  padding-top: 23px;
+}
+
+.stats div {
   display: flex;
   flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
+  gap: 9px;
+  text-align: center;
 }
 
-#next-steps {
+.stats span {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.stats strong {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* FORMS AND INPUTS */
+
+.feed-card form {
   display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
+  flex-direction: column;
+  gap: 13px;
 }
 
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
+.feed-card input,
+.feed-card textarea {
+  width: 100%;
+  padding: 14px 15px;
+  background: #0b1019;
+  color: #fff;
+  border: 1px solid #303a4a;
+  border-radius: 10px;
+  outline: none;
+  font-size: 13px;
+  transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
 
-#next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
+.feed-card input:focus,
+.feed-card textarea:focus {
+  border-color: var(--gold);
+  background: #101722;
+  box-shadow: 0 0 0 3px rgba(229,180,76,.1);
 }
 
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
+.feed-card textarea {
+  resize: vertical;
+  min-height: 90px;
+  line-height: 1.6;
 }
 
-.ticks {
+.feed-card form > small {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+/* BUTTONS */
+
+.feed-card button {
+  padding: 13px 17px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: linear-gradient(135deg, #E5B44C, #f3c66c);
+  color: #17120a;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+
+.feed-card button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(229,180,76,.2);
+}
+
+.feed-card button:active:not(:disabled) {
+  transform: translateY(0) scale(.98);
+}
+
+.feed-card button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* AUTHENTICATION */
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 20px 0 25px;
+}
+
+.feed-card .auth-tabs button {
+  background: var(--card-light);
+  color: #bfc7d3;
+  border: 1px solid var(--border);
+}
+
+.feed-card .auth-tabs button.active {
+  background: linear-gradient(135deg, #E5B44C, #f3c66c);
+  color: #17120a;
+  border-color: var(--gold);
+}
+
+.feed-card form h3 {
+  text-align: center;
+  margin: 4px 0 15px;
+  font-size: 17px;
+}
+
+.auth-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* PASSWORD VISIBILITY */
+
+.password-wrapper {
   position: relative;
   width: 100%;
+}
 
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
+.feed-card .password-wrapper input {
+  width: 100%;
+  padding-right: 48px;
+  margin: 0;
+}
+
+.feed-card .password-wrapper .password-toggle {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--gold);
+  border: none;
+  font-size: 17px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: none;
+  transition: opacity .2s ease, visibility .2s ease;
+}
+
+/* Show when the password input is focused */
+.password-wrapper:focus-within .password-toggle {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.feed-card .password-wrapper .password-toggle:hover {
+  transform: translateY(-50%);
+  background: rgba(229,180,76,.1);
+  box-shadow: none;
+}
+
+/* PREDICTIONS */
+
+.prediction-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.prediction-options button {
+  background: #222a37;
+  border: 1px solid #354052;
+  color: #c9d0db;
+  min-height: 48px;
+}
+
+.prediction-options button:hover:not(:disabled) {
+  background: #303a4b;
+  border-color: var(--gold);
+}
+
+.prediction-options button.selected {
+  background: linear-gradient(135deg, #E5B44C, #f3c66c);
+  border-color: var(--gold);
+  color: #17120a;
+  box-shadow: 0 0 18px rgba(229,180,76,.16);
+}
+
+.feed-card form p {
+  text-align: center;
+  color: #c6ccd5;
+  font-size: 12px;
+}
+
+/* LEADERBOARD */
+
+.leaderboard-list {
+  width: 100%;
+  margin-top: 22px;
+}
+
+.leaderboard-header,
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 12px;
+}
+
+.leaderboard-header {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  border-bottom: 1px solid var(--border);
+}
+
+.leaderboard-row {
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  transition: background .2s ease;
+}
+
+.leaderboard-row:hover {
+  background: rgba(229,180,76,.045);
+}
+
+.leaderboard-row:last-child {
+  border-bottom: none;
+}
+
+.leaderboard-player {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.leaderboard-player strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.leaderboard-player small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.leaderboard-points {
+  color: var(--gold);
+  text-align: right;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+/* BALL-BY-BALL COMMENTARY */
+
+.ball-item {
+  display: flex;
+  gap: 16px;
+  padding: 16px 10px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  border-radius: 8px;
+  transition: background .2s ease;
+}
+
+.ball-item:hover {
+  background: rgba(255,255,255,.025);
+}
+
+.ball-item:last-child {
+  border-bottom: none;
+}
+
+.ball-number {
+  min-width: 62px;
+  min-height: 44px;
+  align-self: flex-start;
+  padding: 7px;
+  display: grid;
+  place-items: center;
+  background: #252e3d;
+  border: 1px solid #354052;
+  border-radius: 10px;
+  color: var(--gold);
+  font-weight: 800;
+  font-size: 11px;
+}
+
+.ball-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.ball-details strong {
+  font-size: 14px;
+}
+
+.ball-details p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.ball-details .ai-commentary {
+  color: var(--gold-light);
+  line-height: 1.6;
+  font-size: 12px;
+}
+
+/* FAN CHAT */
+
+.chat-messages {
+  max-height: 360px;
+  overflow-y: auto;
+  margin: 20px 0;
+  padding: 14px;
+  background: #0b1019;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  scrollbar-width: thin;
+  scrollbar-color: #465064 transparent;
+}
+
+.chat-message {
+  max-width: 88%;
+  padding: 12px 14px;
+  margin: 12px 0;
+  background: #202938;
+  border: 1px solid #303b4c;
+  border-radius: 12px 12px 12px 3px;
+  animation: cardAppear .25s ease;
+}
+
+.chat-message strong {
+  color: var(--gold);
+  font-size: 12px;
+}
+
+.chat-message p {
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-size: 13px;
+}
+
+.chat-message small {
+  color: #8994a5;
+  font-size: 10px;
+}
+
+.chat-messages > p {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* ASK THE MATCH */
+
+.ai-answer {
+  margin-top: 20px;
+  padding: 19px;
+  background:
+    radial-gradient(ellipse at top left, rgba(229,180,76,.1), transparent 70%),
+    #0c111a;
+  border: 1px solid rgba(229,180,76,.55);
+  border-radius: 13px;
+  animation: cardAppear .3s ease;
+}
+
+.ai-answer strong {
+  color: var(--gold);
+  font-size: 14px;
+}
+
+.ai-answer p {
+  margin: 10px 0 0;
+  color: #e0e3e9;
+  line-height: 1.7;
+  font-size: 13px;
+}
+
+.suggested-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.suggested-questions > p {
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  margin-bottom: 5px;
+}
+
+.feed-card .suggestion-button {
+  background: #202938;
+  color: #dce1e9;
+  border: 1px solid #303b4c;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.feed-card .suggestion-button:hover:not(:disabled) {
+  background: #2b3545;
+  border-color: var(--gold);
+}
+
+/* FEEDBACK */
+
+.error {
+  color: var(--red);
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.success {
+  color: var(--green);
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 12px;
+}
+
+/* ACCESSIBILITY */
+
+button:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 3px;
+}
+
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .dashboard {
+    width: calc(100% - 22px);
+    padding-bottom: 40px;
   }
 
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
+  .topbar {
+    padding: 20px 2px;
   }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
+
+  .topbar h1 {
+    font-size: 18px;
+    letter-spacing: 1.8px;
+  }
+
+  .connection {
+    font-size: 10px;
+    padding: 7px 10px;
+  }
+
+  .score-card,
+  .feed-card {
+    padding: 19px 15px;
+    margin-bottom: 14px;
+    border-radius: 15px;
+  }
+
+  .score-card {
+    padding-top: 25px;
+    padding-bottom: 24px;
+  }
+
+  .teams {
+    gap: 13px;
+    margin: 23px 0 18px;
+  }
+
+  .teams h2 {
+    font-size: 17px;
+  }
+
+  .score strong {
+    letter-spacing: -2px;
+  }
+
+  .stats {
+    gap: 5px;
+    margin-top: 21px;
+    padding-top: 17px;
+  }
+
+  .stats span {
+    font-size: 9px;
+    letter-spacing: .4px;
+  }
+
+  .stats strong {
+    font-size: 14px;
+  }
+
+  .feed-card h2 {
+    font-size: 19px;
+  }
+
+  .prediction-options {
+    gap: 7px;
+  }
+
+  .prediction-options button {
+    padding: 10px 5px;
+    font-size: 11px;
+    min-height: 44px;
+  }
+
+  .leaderboard-header,
+  .leaderboard-row {
+    grid-template-columns: 44px minmax(0, 1fr) 55px;
+    gap: 8px;
+    padding: 13px 5px;
+  }
+
+  .leaderboard-header {
+    font-size: 9px;
+  }
+
+  .leaderboard-player strong {
+    font-size: 12px;
+  }
+
+  .leaderboard-points {
+    font-size: 16px;
+  }
+
+  .ball-item {
+    gap: 11px;
+    padding: 13px 3px;
+  }
+
+  .ball-number {
+    min-width: 52px;
+    font-size: 10px;
+  }
+
+  .ball-details strong {
+    font-size: 12px;
+  }
+
+  .chat-message {
+    max-width: 96%;
+  }
+}
+
+/* REDUCE ANIMATION FOR ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* =========================================================
+   KRIKBUZZ LIVE â€” MIDNIGHT / CYAN BROADCAST FINISH
+   Visual enhancement layer; existing component classes remain.
+   ========================================================= */
+
+:root {
+  --cyan: #18C8E8;
+  --cyan-soft: #8BEAFF;
+  --cyan-glow: rgba(24, 200, 232, .22);
+  --gold: #E5B44C;
+  --gold-light: #FFE09A;
+  --bg: #0B1220;
+  --card: #151F30;
+  --card-light: #202D42;
+  --border: #2B3A50;
+  --muted: #9AAAC0;
+  --green: #22C98B;
+  --red: #FF737E;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(24, 200, 232, .10), transparent 34%),
+    radial-gradient(ellipse at 88% 8%, rgba(229, 180, 76, .09), transparent 32%),
+    linear-gradient(180deg, #0B1220 0%, #0A101B 55%, #0B1220 100%);
+}
+
+.topbar {
+  position: relative;
+}
+
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(24, 200, 232, .42), rgba(229, 180, 76, .35), transparent);
+}
+
+.topbar h1 span {
+  color: var(--cyan);
+  text-shadow: 0 0 18px rgba(24, 200, 232, .28);
+}
+
+.score-card {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(24, 200, 232, .14), transparent 42%),
+    radial-gradient(ellipse at 90% 5%, rgba(229, 180, 76, .13), transparent 38%),
+    linear-gradient(145deg, #18263A, #111B2B 72%);
+  border-color: rgba(76, 117, 151, .42);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .28), inset 0 1px rgba(255,255,255,.035);
+}
+
+.score-card:hover,
+.feed-card:hover {
+  border-color: rgba(24, 200, 232, .38);
+  box-shadow: 0 18px 48px rgba(0,0,0,.30), 0 0 24px rgba(24,200,232,.055);
+}
+
+.match-label {
+  color: var(--cyan);
+}
+
+.innings-banner {
+  box-shadow: 0 0 22px rgba(229, 180, 76, .08);
+}
+
+.teams span {
+  color: var(--cyan);
+}
+
+.score strong {
+  background: linear-gradient(180deg, #FFFFFF 8%, #BDEFFF 58%, #78DDF2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.stats div {
+  padding: 10px 6px;
+  border-radius: 11px;
+  background: rgba(255,255,255,.025);
+  transition: background .2s ease, transform .2s ease;
+}
+
+.stats div:hover {
+  background: rgba(24, 200, 232, .07);
+  transform: translateY(-2px);
+}
+
+.stats div:nth-child(2) strong {
+  color: var(--cyan-soft);
+}
+
+.connection {
+  background: rgba(24, 200, 232, .055);
+  border-color: rgba(24, 200, 232, .18);
+}
+
+.live-dot {
+  background: var(--green);
+  box-shadow: 0 0 13px rgba(34,201,139,.75);
+}
+
+.feed-card input:focus,
+.feed-card textarea:focus {
+  border-color: var(--cyan);
+  background: #111D2E;
+  box-shadow: 0 0 0 3px rgba(24, 200, 232, .12), 0 0 18px rgba(24, 200, 232, .07);
+}
+
+.feed-card button {
+  background: linear-gradient(135deg, #E5B44C, #FFE09A);
+  border-color: rgba(255,224,154,.75);
+  box-shadow: 0 5px 16px rgba(229,180,76,.12);
+}
+
+.feed-card button:hover:not(:disabled) {
+  box-shadow: 0 8px 24px rgba(229,180,76,.24);
+}
+
+.feed-card .auth-tabs button.active,
+.prediction-options button.selected {
+  background: linear-gradient(135deg, #18C8E8, #8BEAFF);
+  border-color: #18C8E8;
+  color: #07131C;
+  box-shadow: 0 0 22px rgba(24,200,232,.20);
+}
+
+.prediction-options button:hover:not(:disabled),
+.feed-card .suggestion-button:hover:not(:disabled) {
+  border-color: var(--cyan);
+  background: rgba(24,200,232,.10);
+}
+
+.leaderboard-header {
+  color: var(--cyan);
+}
+
+.leaderboard-row:hover {
+  background: rgba(24,200,232,.055);
+}
+
+.leaderboard-points {
+  color: var(--gold-light);
+}
+
+.ball-number {
+  background: linear-gradient(145deg, #1B3448, #172638);
+  border-color: rgba(24,200,232,.24);
+  color: var(--cyan-soft);
+}
+
+.ball-item:hover {
+  background: rgba(24,200,232,.045);
+}
+
+.ball-details .ai-commentary {
+  color: var(--cyan-soft);
+}
+
+.chat-message {
+  background: linear-gradient(145deg, #1B2B40, #172438);
+  border-color: rgba(24,200,232,.13);
+}
+
+.chat-message strong {
+  color: var(--cyan-soft);
+}
+
+.ai-answer {
+  background:
+    radial-gradient(ellipse at top left, rgba(24,200,232,.12), transparent 68%),
+    linear-gradient(145deg, #101D2C, #0E1725);
+  border-color: rgba(24,200,232,.38);
+  box-shadow: 0 8px 28px rgba(0,0,0,.16);
+}
+
+.ai-answer strong {
+  color: var(--cyan-soft);
+}
+
+button:focus-visible {
+  outline-color: var(--cyan-soft);
+}
+
+::selection {
+  color: #07131C;
+  background: rgba(24,200,232,.7);
+}
+
+@media (max-width: 600px) {
+  .score-card {
+    background:
+      radial-gradient(ellipse at 10% 0%, rgba(24,200,232,.12), transparent 48%),
+      linear-gradient(145deg, #18263A, #111B2B 72%);
+  }
+}
+
+
+/* =========================================================
+   ACCESSIBILITY / READABILITY PASS
+   Keeps the midnight-cyan-gold palette while restoring contrast.
+   ========================================================= */
+
+:root {
+  --muted: #B8C6D8;
+  --text-main: #F2F6FC;
+  --text-soft: #D5DFEC;
+}
+
+body {
+  color: var(--text-main);
+}
+
+.feed-card,
+.score-card {
+  color: var(--text-main);
+}
+
+.feed-card > p,
+.feed-card form p,
+.feed-card label,
+.feed-card small,
+.feed-card .helper-text,
+.ball-details p,
+.leaderboard-player small,
+.suggested-questions > p,
+.chat-messages > p {
+  color: var(--muted);
+}
+
+.feed-card h2,
+.feed-card h3,
+.feed-card strong,
+.ball-details strong,
+.chat-message p,
+.ai-answer p {
+  color: var(--text-main);
+}
+
+.feed-card input,
+.feed-card textarea {
+  color: #F4F8FF;
+  background: #0D1725;
+  border-color: #40516A;
+  caret-color: var(--cyan);
+}
+
+.feed-card input::placeholder,
+.feed-card textarea::placeholder {
+  color: #AAB8CA;
+  opacity: 1;
+}
+
+.feed-card input:disabled,
+.feed-card textarea:disabled {
+  color: #C6D1DF;
+  background: #172233;
+  -webkit-text-fill-color: #C6D1DF;
+}
+
+.feed-card button:disabled,
+.feed-card button[aria-disabled="true"] {
+  opacity: 1;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  color: #DCE5F0;
+  background: #263449;
+  border: 1px solid #53647B;
+}
+
+.prediction-options button:disabled {
+  color: #DCE5F0;
+  background: #263449;
+  border-color: #53647B;
+}
+
+.feed-card .auth-tabs button:not(.active) {
+  color: #D5DFEC;
+  background: #202D42;
+  border-color: #43536B;
+}
+
+.feed-card .suggestion-button {
+  color: #E5EDF7;
+  background: #202D42;
+  border-color: #43536B;
+}
+
+.leaderboard-header {
+  color: #72E5F7;
+}
+
+.leaderboard-row {
+  color: #F2F6FC;
+}
+
+.ball-number {
+  color: #A9F1FF;
+}
+
+.chat-message small {
+  color: #B8C6D8;
+}
+
+.error {
+  color: #FF929A;
+}
+
+.success {
+  color: #65E5B1;
+}
+
+.connection {
+  color: #E7F0FA;
+}
+
+@media (max-width: 600px) {
+  .feed-card > p,
+  .feed-card form p,
+  .ball-details p,
+  .leaderboard-player small,
+  .chat-message p {
+    color: #D0DBE9;
+  }
+}
+
+
+/* =========================================================
+   COMPACT, SCROLLABLE BALL-BY-BALL COMMENTARY
+   Keeps the match feed inside a fixed-height panel so it
+   doesn't make the full dashboard excessively long.
+   ========================================================= */
+
+.feed-card:has(> .ball-item) {
+  max-height: 520px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #18C8E8 #172337;
+  padding-right: 18px;
+}
+
+.feed-card:has(> .ball-item) > h2 {
+  position: sticky;
+  top: -1px;
+  z-index: 2;
+  padding: 8px 0 14px;
+  margin-top: 0;
+  background: linear-gradient(180deg, #151f30 78%, rgba(21, 31, 48, 0));
+}
+
+.feed-card:has(> .ball-item) .ball-item {
+  gap: 12px;
+  padding: 11px 8px;
+}
+
+.feed-card:has(> .ball-item) .ball-number {
+  min-width: 54px;
+  min-height: 38px;
+  font-size: 10px;
+}
+
+.feed-card:has(> .ball-item) .ball-details strong {
+  font-size: 13px;
+}
+
+.feed-card:has(> .ball-item) .ball-details p {
+  margin-top: 4px;
+  font-size: 11px;
+}
+
+.feed-card:has(> .ball-item) .ball-details .ai-commentary {
+  line-height: 1.45;
+  font-size: 11px;
+}
+
+.feed-card:has(> .ball-item)::-webkit-scrollbar {
+  width: 7px;
+}
+
+.feed-card:has(> .ball-item)::-webkit-scrollbar-track {
+  background: #172337;
+  border-radius: 10px;
+}
+
+.feed-card:has(> .ball-item)::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #18C8E8, #3986A8);
+  border-radius: 10px;
+}
+
+@media (max-width: 600px) {
+  .feed-card:has(> .ball-item) {
+    max-height: 440px;
+    padding-right: 12px;
+  }
+}
+
+
+/* =========================================================
+   FINAL VISUAL POLISH â€” FORMAL BROADCAST / SLATE & TEAL
+   ========================================================= */
+
+:root {
+  --bg: #0B1220;
+  --card: #151F2D;
+  --card-light: #1D2A3B;
+  --border: #344457;
+  --muted: #B4C0CE;
+  --gold: #D6AD67;
+  --gold-light: #F0D39A;
+  --cyan: #68B7C8;
+  --cyan-soft: #A6DCE4;
+  --green: #55C49A;
+  --red: #E87979;
+  --text-main: #F3F5F7;
+  --text-soft: #D5DDE6;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(104,183,200,.075), transparent 46%),
+    #0B1220;
+  color: var(--text-main);
+}
+
+.feed-card,
+.score-card {
+  background: linear-gradient(155deg, #182332 0%, #141D2A 72%);
+  border-color: #344457;
+  box-shadow: 0 12px 32px rgba(0,0,0,.16);
+}
+
+.feed-card > p,
+.feed-card form p,
+.feed-card label,
+.feed-card small,
+.ball-details p,
+.leaderboard-player small,
+.chat-message small {
+  color: #B9C5D2;
+}
+
+.feed-card h2,
+.feed-card h3 {
+  color: #F3F5F7;
+}
+
+.score-card {
+  border-color: rgba(104,183,200,.42);
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(104,183,200,.13), transparent 52%),
+    linear-gradient(145deg, #1A2B3A, #141E2C 72%);
+}
+
+.score {
+  color: #EAF3F5;
+}
+
+.score-card .score,
+.score-card .score strong {
+  text-shadow: none;
+}
+
+.score-card .innings-banner {
+  color: #F0D39A;
+  background: rgba(214,173,103,.10);
+  border-color: rgba(214,173,103,.36);
+}
+
+button,
+.feed-card button {
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+}
+
+.feed-card button:not(:disabled),
+button:not(:disabled) {
+  color: #17212B;
+  background: linear-gradient(135deg, #D6AD67, #E8C98D);
+  border-color: #D6AD67;
+}
+
+.feed-card button:not(:disabled):hover,
+button:not(:disabled):hover {
+  background: linear-gradient(135deg, #E5C17F, #F0D8A8);
+  border-color: #F0D39A;
+}
+
+.feed-card button:disabled,
+.feed-card button[aria-disabled="true"],
+.prediction-options button:disabled {
+  color: #B9C5D2;
+  background: #263548;
+  border-color: #43566A;
+  opacity: 1;
+}
+
+.prediction-options button.selected {
+  color: #17212B;
+  background: linear-gradient(135deg, #D6AD67, #E8C98D);
+  border-color: #E8C98D;
+}
+
+.feed-card input,
+.feed-card textarea {
+  color: #F3F5F7;
+  background: #0D1622;
+  border-color: #405267;
+}
+
+.feed-card input::placeholder,
+.feed-card textarea::placeholder {
+  color: #9EADBD;
+}
+
+.leaderboard-header {
+  color: #A6DCE4;
+}
+
+.leaderboard-row:hover {
+  background: rgba(104,183,200,.07);
+}
+
+.leaderboard-points {
+  color: #F0D39A;
+}
+
+.ball-number {
+  color: #B8E3E9;
+  background: #203344;
+  border-color: #3D6473;
+}
+
+.ball-item:hover {
+  background: rgba(104,183,200,.055);
+}
+
+.ball-details .ai-commentary {
+  color: #B8DDE3;
+}
+
+.chat-message {
+  background: #202E3E;
+  border-color: #3A4B5E;
+}
+
+.chat-message strong {
+  color: #E8C98D;
+}
+
+.ai-answer {
+  background: linear-gradient(145deg, #1B2A38, #152230);
+  border-color: #426575;
+}
+
+.ai-answer strong {
+  color: #A6DCE4;
+}
+
+.connection {
+  color: #DCE6ED;
+}
+
+.error {
+  color: #F19A9A;
+}
+
+.success {
+  color: #78D5AE;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #A6DCE4;
+  outline-offset: 2px;
+}
+
+/* BALL-BY-BALL: opaque sticky heading above the scrolling deliveries */
+.feed-card:has(> .ball-item) {
+  position: relative;
+  isolation: isolate;
+  max-height: 500px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #668A98 #172332;
+  padding-right: 18px;
+  background: #151F2D;
+}
+
+.feed-card:has(> .ball-item) > h2 {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  isolation: isolate;
+  display: block;
+  margin: -4px -2px 10px;
+  padding: 16px 10px 15px;
+  color: #F3F5F7;
+  text-align: center;
+  background: #182536;
+  border-bottom: 1px solid #3A5262;
+  box-shadow: 0 7px 14px rgba(5,10,17,.55);
+}
+
+.feed-card:has(> .ball-item) .ball-item {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  gap: 12px;
+  padding: 10px 8px;
+}
+
+.feed-card:has(> .ball-item) .ball-number {
+  flex: 0 0 54px;
+  min-width: 54px;
+  min-height: 36px;
+  font-size: 10px;
+}
+
+.feed-card:has(> .ball-item) .ball-details strong {
+  font-size: 13px;
+}
+
+.feed-card:has(> .ball-item) .ball-details p {
+  margin-top: 4px;
+  font-size: 11px;
+}
+
+.feed-card:has(> .ball-item) .ball-details .ai-commentary {
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.feed-card:has(> .ball-item)::-webkit-scrollbar {
+  width: 7px;
+}
+
+.feed-card:has(> .ball-item)::-webkit-scrollbar-track {
+  background: #172332;
+  border-radius: 10px;
+}
+
+.feed-card:has(> .ball-item)::-webkit-scrollbar-thumb {
+  background: #668A98;
+  border-radius: 10px;
+}
+
+@media (max-width: 600px) {
+  .feed-card:has(> .ball-item) {
+    max-height: 420px;
+    padding-right: 12px;
+  }
+
+  .feed-card:has(> .ball-item) > h2 {
+    padding-top: 13px;
+    padding-bottom: 13px;
+  }
+}
+
+
+/* FINAL FIX: no scroll content may appear above the sticky title.
+   Remove the scroll container's top inset so its sticky header
+   starts exactly at the top edge of the scroll viewport. */
+.feed-card:has(> .ball-item) {
+  padding-top: 0 !important;
+  padding-left: 18px;
+  padding-right: 18px;
+  padding-bottom: 18px;
+  scroll-padding-top: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #151F2D !important;
+  isolation: isolate;
+}
+
+.feed-card:has(> .ball-item) > h2 {
+  position: sticky;
+  top: 0;
+  z-index: 999;
+  margin: 0 -18px 10px !important;
+  padding: 18px 18px 16px !important;
+  min-height: 58px;
+  box-sizing: border-box;
+  background: #182536 !important;
+  background-image: none !important;
+  opacity: 1;
+  transform: none;
+  box-shadow: 0 8px 16px rgba(3, 8, 15, .72);
+  border-bottom: 1px solid #3A5262;
+}
+
+.feed-card:has(> .ball-item) .ball-item {
+  z-index: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+@media (max-width: 600px) {
+  .feed-card:has(> .ball-item) {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .feed-card:has(> .ball-item) > h2 {
+    margin-left: -12px !important;
+    margin-right: -12px !important;
+    padding: 15px 12px !important;
+  }
+}
+
+
+/* =========================================================
+   KRIKBUZZ LIVE â€” PROFESSIONAL BROADCAST THEME
+   Brand: deep graphite / slate + restrained teal-blue.
+   Gold is removed from primary actions and brand accents.
+   ========================================================= */
+
+:root {
+  color-scheme: dark;
+  --bg: #0B1220;
+  --card: #131E2B;
+  --card-light: #1B2A3A;
+  --border: #2B3B4D;
+  --muted: #A8B6C6;
+
+  /* Single primary brand accent */
+  --gold: #36B8C8;
+  --gold-light: #8ADCE3;
+  --green: #28C78A;
+  --red: #F0646E;
+
+  --brand: #36B8C8;
+  --brand-strong: #1597AD;
+  --brand-soft: rgba(54, 184, 200, .14);
+  --surface-raised: #182637;
+  --text-primary: #F3F6FA;
+  --text-secondary: #B5C1CE;
+}
+
+html, body {
+  background: #0B1220;
+  color: var(--text-primary);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(54,184,200,.075), transparent 43%),
+    #0B1220;
+}
+
+.topbar h1 span,
+.match-label,
+.teams span {
+  color: var(--brand);
+}
+
+.connection {
+  color: #D0D9E2;
+  background: #142131;
+  border-color: #304357;
+}
+
+.live-dot {
+  background: #28C78A;
+  box-shadow: 0 0 10px rgba(40,199,138,.38);
+}
+
+.offline-dot {
+  background: #8292A5;
+}
+
+.score-card,
+.feed-card {
+  background: linear-gradient(155deg, #172536 0%, #121D2A 100%);
+  border-color: #2A3D50;
+  box-shadow: 0 12px 32px rgba(0,0,0,.20);
+}
+
+.score-card:hover,
+.feed-card:hover {
+  border-color: rgba(54,184,200,.38);
+  box-shadow: 0 14px 34px rgba(0,0,0,.25);
+}
+
+.score-card {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(54,184,200,.10), transparent 62%),
+    linear-gradient(155deg, #172536 0%, #121D2A 100%);
+}
+
+.score strong {
+  background: linear-gradient(180deg, #FFFFFF 0%, #B8E7EB 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.stats div {
+  background: #192839;
+  border: 1px solid #26394D;
+  border-radius: 11px;
+  padding: 14px 8px;
+}
+
+.stats div:nth-child(2) strong {
+  color: var(--brand-light, #8ADCE3);
+}
+
+.feed-card > p,
+.score p {
+  color: #B5C1CE;
+}
+
+.feed-card input,
+.feed-card textarea {
+  background: #0C1521;
+  color: #F3F6FA;
+  border-color: #34465A;
+}
+
+.feed-card input::placeholder,
+.feed-card textarea::placeholder {
+  color: #8494A7;
+  opacity: 1;
+}
+
+.feed-card input:focus,
+.feed-card textarea:focus {
+  border-color: var(--brand);
+  background: #101D2B;
+  box-shadow: 0 0 0 3px rgba(54,184,200,.13);
+}
+
+.feed-card button {
+  background: #203247;
+  color: #EAF2F7;
+  border: 1px solid #3A5268;
+  box-shadow: none;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.feed-card button:hover:not(:disabled) {
+  background: #29435A;
+  border-color: var(--brand);
+  transform: translateY(-1px);
+}
+
+.feed-card button:focus-visible {
+  outline: 3px solid rgba(54,184,200,.45);
+  outline-offset: 2px;
+}
+
+.feed-card button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+  filter: saturate(.55);
+}
+
+/* Primary submit actions use one consistent brand colour. */
+.feed-card form > button[type="submit"] {
+  background: linear-gradient(135deg, #1597AD, #36B8C8);
+  border-color: #36B8C8;
+  color: #06151B;
+  font-weight: 800;
+}
+
+.feed-card form > button[type="submit"]:hover:not(:disabled) {
+  background: linear-gradient(135deg, #20A9BE, #65CFD8);
+  color: #06151B;
+}
+
+/* Account tabs and prediction choices */
+.auth-tabs button,
+.prediction-options button {
+  background: #1A2A3B;
+  color: #D5DFE8;
+  border-color: #34485C;
+}
+
+.auth-tabs button.active,
+.auth-tabs button.selected,
+.prediction-options button.selected {
+  background: #164A59;
+  border-color: #36B8C8;
+  color: #E9FBFC;
+  box-shadow: inset 0 0 0 1px rgba(54,184,200,.18);
+}
+
+.auth-tabs button:hover:not(:disabled),
+.prediction-options button:hover:not(:disabled) {
+  border-color: var(--brand);
+  background: #20394B;
+}
+
+/* Leaderboard: restrained highlight, no yellow text */
+.leaderboard-header {
+  color: #8ADCE3;
+}
+
+.leaderboard-row {
+  border-bottom-color: rgba(170,190,210,.10);
+}
+
+.leaderboard-row:hover {
+  background: rgba(54,184,200,.06);
+}
+
+.leaderboard-points {
+  color: #8ADCE3;
+}
+
+/* Commentary: clear, aligned, compact delivery rows */
+.ball-item {
+  border-bottom-color: rgba(170,190,210,.12);
+}
+
+.ball-item:hover {
+  background: rgba(54,184,200,.055);
+}
+
+.ball-number {
+  color: #B9EDF0;
+  background: #1B3444;
+  border-color: #36586B;
+}
+
+.ball-details strong {
+  color: #F3F6FA;
+}
+
+.ball-details p {
+  color: #B5C1CE;
+}
+
+.ball-details .ai-commentary {
+  color: #9EDDE2;
+}
+
+/* Community and AI surfaces */
+.chat-messages {
+  background: #0C1521;
+  border-color: #304357;
+}
+
+.chat-message {
+  background: #1A2A3B;
+  border-color: #34485C;
+}
+
+.chat-message strong {
+  color: #8ADCE3;
+}
+
+.chat-message small {
+  color: #91A1B3;
+}
+
+.ai-answer {
+  background: #142B3A;
+  border-color: #2D6673;
+  color: #E4F3F5;
+}
+
+.suggested-questions button {
+  background: #1A2A3B;
+  border-color: #34485C;
+  color: #D5E0E9;
+}
+
+.suggested-questions button:hover {
+  background: #20394B;
+  border-color: var(--brand);
+}
+
+/* Keep amber only for meaningful cricket extras/status, not branding. */
+.ball-number:has(+ .ball-details strong) {
+  letter-spacing: .1px;
+}
+
+.error {
+  color: #FF8991;
+}
+
+.success {
+  color: #65D8A8;
+}
+
+/* Scrollbar matches the restrained brand palette. */
+.feed-card:has(> .ball-item) {
+  scrollbar-color: #397F8C #142131;
+}
+
+.feed-card:has(> .ball-item)::-webkit-scrollbar-track {
+  background: #142131;
+}
+
+.feed-card:has(> .ball-item)::-webkit-scrollbar-thumb {
+  background: #397F8C;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* =========================================================
+   POLISH PATCH â€” SCROLLBAR GUTTER + QUESTION CHIP STATES
+   ========================================================= */
+
+/* Reserve a dedicated scrollbar lane so it never sits over
+   the sticky commentary title or the content surface. */
+.feed-card:has(> .ball-item) {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #397F8C #142131;
+  overflow-x: hidden;
+}
+
+.feed-card:has(> .ball-item) > h2 {
+  right: 0;
+  width: auto;
+  margin-right: 0 !important;
+  background: #182536 !important;
+  background-image: none !important;
+  box-shadow: 0 7px 14px rgba(3, 8, 15, .58);
+}
+
+/* Suggested question controls: override older gold styles
+   with the same restrained teal/slate system as the rest
+   of the professional interface. */
+.feed-card .suggested-questions .suggestion-button {
+  background: #1B2A3A !important;
+  background-image: none !important;
+  color: #DCE6EE !important;
+  border: 1px solid #3A5064 !important;
+  box-shadow: none !important;
+  opacity: 1;
+  text-align: left;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.feed-card .suggested-questions .suggestion-button:hover:not(:disabled),
+.feed-card .suggested-questions .suggestion-button:focus-visible {
+  background: #254255 !important;
+  color: #FFFFFF !important;
+  border-color: #55BFCB !important;
+  box-shadow: inset 3px 0 0 #36B8C8 !important;
+  outline: none;
+}
+
+.feed-card .suggested-questions .suggestion-button:active:not(:disabled) {
+  background: #2A4B5B !important;
+  color: #FFFFFF !important;
+}
+
+.feed-card .suggested-questions .suggestion-button:disabled {
+  background: #172536 !important;
+  color: #A3B1BF !important;
+  border-color: #2D4052 !important;
+  opacity: .72;
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+
+.feed-card .suggested-questions > p {
+  color: #AFC0CE !important;
+}
+
+/* Make sure all question text stays readable during pointer
+   hover, keyboard focus and disabled states. */
+.suggested-questions button,
+.suggested-questions button span {
+  text-shadow: none !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+@media (max-width: 600px) {
+  .feed-card:has(> .ball-item) {
+    scrollbar-gutter: stable;
+  }
+}
+
+
+/* =========================================================
+   KRIKBUZZ â€” ACCOUNT CARD + PREDICTION CONTROLS
+   Harmonized dark graphite / slate / teal design.
+   ========================================================= */
+
+:root {
+  --bg-canvas: #090E16;
+  --bg-card: #101824;
+  --bg-elevated: #162130;
+  --bg-btn-slate: #253549;
+  --bg-btn-slate-hover: #2F435C;
+  --border-subtle: rgba(255,255,255,.08);
+  --border-hover: rgba(255,255,255,.16);
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --accent-cyan: #2DD4BF;
+  --accent-cyan-hover: #5EEAD4;
+  --accent-cyan-text: #042F2E;
+  --green-text: #4ADE80;
+  --green-bg: rgba(34,197,94,.12);
+  --green-border: rgba(34,197,94,.25);
+  --red-text: #F87171;
+  --red-bg: rgba(239,68,68,.12);
+  --red-border: rgba(239,68,68,.30);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -15%, rgba(45,212,191,.055), transparent 42%),
+    var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+/* Account card follows the supplied reference: title/status row,
+   avatar/name/role row, and a restrained logout action. */
+.feed-card.account-card {
+  padding: 20px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: none;
+}
+
+.account-card .card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.account-card .card-title {
+  margin: 0;
+  color: var(--text-primary);
+  text-align: left;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border: 1px solid var(--green-border);
+  border-radius: 999px;
+  color: var(--green-text);
+  background: var(--green-bg);
+  font-size: .78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px rgba(74,222,128,.28);
+}
+
+.account-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.account-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.account-card .avatar {
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #263D50;
+  color: #BDEBF0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.account-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.account-name {
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.account-role {
+  color: var(--text-secondary);
+  font-size: .88rem;
+}
+
+.account-card .btn-slate {
+  flex: 0 0 auto;
+  padding: 10px 18px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  background: var(--bg-btn-slate);
+  color: #DCE7F0;
+  font-size: .9rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.account-card .btn-slate:hover {
+  background: var(--red-bg);
+  border-color: var(--red-border);
+  color: #FCA5A5;
+}
+
+/* Prediction choices are options, not competing primary CTAs. */
+.prediction-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.feed-card .prediction-option {
+  min-height: 46px;
+  padding: 11px 12px;
+  border: 1px solid #34465A;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  background-image: none;
+  color: #E2E8F0;
+  font-size: .9rem;
+  font-weight: 650;
+  box-shadow: none;
+  opacity: 1;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+
+.feed-card .prediction-option:hover:not(:disabled) {
+  background: #203448;
+  border-color: #5A7187;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+.feed-card .prediction-option.selected,
+.feed-card .prediction-option[aria-pressed="true"] {
+  background: rgba(45,212,191,.14);
+  border: 1.5px solid var(--accent-cyan);
+  color: #F1FFFE;
+  box-shadow: inset 0 0 0 1px rgba(45,212,191,.08);
+}
+
+.feed-card .prediction-option:disabled {
+  background: #172332;
+  border-color: #2B3949;
+  color: #8190A2;
+  opacity: .72;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* One consistent primary action style for active submissions. */
+.feed-card .prediction-submit {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--accent-cyan);
+  border-radius: 10px;
+  background: var(--accent-cyan);
+  background-image: none;
+  color: var(--accent-cyan-text);
+  font-weight: 750;
+  box-shadow: none;
+}
+
+.feed-card .prediction-submit:hover:not(:disabled) {
+  background: var(--accent-cyan-hover);
+  border-color: var(--accent-cyan-hover);
+  color: var(--accent-cyan-text);
+  transform: translateY(-1px);
+}
+
+.feed-card .prediction-submit:disabled {
+  background: #182332;
+  border-color: #2C3A4A;
+  color: #8492A3;
+  opacity: 1;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.feed-card .prediction-helper {
+  color: var(--text-secondary);
+  text-align: left;
+  font-size: .88rem;
+}
+
+/* Keep account and prediction layouts comfortable on narrow screens. */
+@media (max-width: 560px) {
+  .feed-card.account-card {
+    padding: 17px;
+  }
+
+  .account-card .avatar {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
+
+  .account-body {
+    gap: 10px;
+  }
+
+  .account-card .btn-slate {
+    padding: 9px 12px;
+  }
+
+  .prediction-options {
+    grid-template-columns: 1fr;
   }
 }

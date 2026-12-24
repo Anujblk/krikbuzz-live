@@ -333,3 +333,25 @@ export const broadcastChat = (matchId, message) => {
     sendMessage(socket, chatPayload);
   }
 };
+
+
+export const broadcastCommentary = (matchId, commentary) => {
+  const payload = {
+    type: 'commentary',
+    seq: Number(commentary.seq),
+    text: commentary.text,
+  };
+
+  for (const [socket, client] of clients.entries()) {
+    if (client.matchId !== matchId) {
+      continue;
+    }
+
+    if (socket.readyState !== WebSocket.OPEN) {
+      clients.delete(socket);
+      continue;
+    }
+
+    sendMessage(socket, payload);
+  }
+};

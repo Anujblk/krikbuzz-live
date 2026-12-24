@@ -1,11 +1,25 @@
 
+import { createHash } from 'node:crypto';
 import { pool } from '../config/database.js';
-import { broadcastBall } from './websocket.js';
+import {
+  broadcastBall,
+  broadcastCommentary,
+} from './websocket.js';
+import { generateAIResponse } from './gemini.service.js';
 
 const MATCH_ID = 'demo';
 const BALL_INTERVAL = 3000;
+const MAX_OVERS = 20;
+const MAX_WICKETS = 10;
 
-// Generate a simulated cricket delivery
+let simulatorRunning = false;
+let simulatorTimer = null;
+
+const isLegalDelivery = (extra) => {
+  const value = String(extra || '').toLowerCase().replace(/_/g, '-');
+  return value !== 'wide' && value !== 'no-ball';
+};
+
 const generateDelivery = () => {
   const outcomes = [
     { runs: 0, wicket: false, extra: null },
@@ -14,64 +28,102 @@ const generateDelivery = () => {
     { runs: 3, wicket: false, extra: null },
     { runs: 4, wicket: false, extra: null },
     { runs: 6, wicket: false, extra: null },
-    { runs: 0, wicket: true, extra: null },
     { runs: 1, wicket: false, extra: 'wide' },
     { runs: 1, wicket: false, extra: 'no-ball' },
   ];
 
+  const wicketTypes = ['bowled', 'caught', 'lbw', 'stumped', 'run_out'];
+
+  if (Math.random() < 1 / 12) {
+    return {
+      runs: 0,
+      wicket: true,
+      extra: null,
+      wicket_type:
+        wicketTypes[Math.floor(Math.random() * wicketTypes.length)],
+    };
+  }
+
   return outcomes[Math.floor(Math.random() * outcomes.length)];
 };
 
-// Get the next sequence number
-const getNextSequence = async () => {
-  const result = await pool.query(
-    `SELECT COALESCE(MAX(seq), 0) + 1 AS next_seq
+const getCurrentCycle = async (client) => {
+  const result = await client.query(
+    `SELECT COALESCE(MAX(cycle), 0) AS current_cycle
      FROM balls
      WHERE match_id = $1`,
     [MATCH_ID]
   );
 
-  return Number(result.rows[0].next_seq);
+  return Math.max(1, Number(result.rows[0].current_cycle));
 };
 
-// Calculate points based on actual and predicted buckets
+const getInningsStats = async (client, cycle, innings) => {
+  const result = await client.query(
+    `SELECT
+       COUNT(*) AS deliveries,
+       COUNT(*) FILTER (
+         WHERE extra IS NULL
+            OR LOWER(REPLACE(extra, '_', '-'))
+               NOT IN ('wide', 'no-ball')
+       ) AS legal_balls,
+       COALESCE(SUM(runs), 0) AS runs,
+       COUNT(*) FILTER (WHERE wicket = TRUE) AS wickets
+     FROM balls
+     WHERE match_id = $1
+       AND cycle = $2
+       AND innings = $3`,
+    [MATCH_ID, cycle, innings]
+  );
+
+  const row = result.rows[0];
+
+  return {
+    deliveries: Number(row.deliveries),
+    legalBalls: Number(row.legal_balls),
+    runs: Number(row.runs),
+    wickets: Number(row.wickets),
+  };
+};
+
+const inningsEnded = (stats) =>
+  stats.wickets >= MAX_WICKETS ||
+  stats.legalBalls >= MAX_OVERS * 6;
+
 const calculatePredictionPoints = (actualRuns, predictedBucket) => {
   let actualBucket;
 
-  if (actualRuns <= 5) {
-    actualBucket = '0-5';
-  } else if (actualRuns <= 10) {
-    actualBucket = '6-10';
-  } else {
-    actualBucket = '11+';
-  }
+  if (actualRuns <= 5) actualBucket = '0-5';
+  else if (actualRuns <= 10) actualBucket = '6-10';
+  else actualBucket = '11+';
 
   const buckets = ['0-5', '6-10', '11+'];
 
-  if (predictedBucket === actualBucket) {
-    return 10;
-  }
+  if (predictedBucket === actualBucket) return 10;
 
-  const predictedIndex = buckets.indexOf(predictedBucket);
-  const actualIndex = buckets.indexOf(actualBucket);
-
-  return Math.abs(predictedIndex - actualIndex) === 1 ? 3 : 0;
+  return Math.abs(
+    buckets.indexOf(predictedBucket) -
+    buckets.indexOf(actualBucket)
+  ) === 1 ? 3 : 0;
 };
 
-// Score predictions after an over is completed
-const scoreCompletedOver = async (client, innings, completedOver) => {
+const scoreCompletedOver = async (
+  client,
+  cycle,
+  innings,
+  completedOver
+) => {
   const databaseOver = completedOver - 1;
 
-  // Get all deliveries belonging to the completed over
   const ballsResult = await client.query(
     `SELECT runs
      FROM balls
      WHERE match_id = $1
-       AND cycle = 1
-       AND innings = $2
-       AND over = $3
-     ORDER BY seq ASC`,
-    [MATCH_ID, innings, databaseOver]
+       AND cycle = $2
+       AND innings = $3
+       AND over = $4
+     ORDER BY seq`,
+    [MATCH_ID, cycle, innings, databaseOver]
   );
 
   const actualRuns = ballsResult.rows.reduce(
@@ -79,21 +131,19 @@ const scoreCompletedOver = async (client, innings, completedOver) => {
     0
   );
 
-  // Get predictions that have not yet been scored
-  const predictionsResult = await client.query(
+  const predictions = await client.query(
     `SELECT id, bucket
      FROM predictions
      WHERE match_id = $1
-       AND cycle = 1
-       AND innings = $2
-       AND over = $3
+       AND cycle = $2
+       AND innings = $3
+       AND over = $4
        AND scored = FALSE
      FOR UPDATE`,
-    [MATCH_ID, innings, completedOver]
+    [MATCH_ID, cycle, innings, completedOver]
   );
 
-  // Update each prediction exactly once
-  for (const prediction of predictionsResult.rows) {
+  for (const prediction of predictions.rows) {
     const points = calculatePredictionPoints(
       actualRuns,
       prediction.bucket
@@ -108,82 +158,284 @@ const scoreCompletedOver = async (client, innings, completedOver) => {
   }
 
   console.log(
-    `Over ${completedOver} completed: ${actualRuns} runs. ${predictionsResult.rowCount} predictions scored.`
+    `Cycle ${cycle}, innings ${innings}, over ${completedOver}: ` +
+    `${actualRuns} runs; ${predictions.rowCount} predictions scored.`
   );
 };
 
-// Save one delivery and score completed overs transactionally
-const saveDelivery = async (seq, delivery) => {
+/*
+ * Save one delivery.
+ *
+ * When both innings are complete, the next delivery automatically
+ * starts a new cycle. The match ID remains "demo" and seq continues
+ * increasing across every cycle.
+ */
+const saveDelivery = async (delivery) => {
   const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
 
-    // Count previously recorded legal deliveries
-    const result = await client.query(
-      `SELECT COUNT(*) AS legal_balls
-       FROM balls
-       WHERE match_id = $1
-         AND innings = 1
-         AND cycle = 1
-         AND (extra IS NULL OR LOWER(extra) NOT IN ('wide', 'no-ball'))`,
+    // Prevent multiple simulator workers from creating duplicate sequences.
+    await client.query(
+      'SELECT pg_advisory_xact_lock(hashtext($1))',
+      [`krikbuzz:${MATCH_ID}:simulator`]
+    );
+
+    const matchResult = await client.query(
+      'SELECT status FROM matches WHERE id = $1 FOR UPDATE',
       [MATCH_ID]
     );
 
-    const legalBalls = Number(result.rows[0].legal_balls);
+    if (!matchResult.rowCount) {
+      await client.query('ROLLBACK');
+      throw new Error('Demo match does not exist.');
+    }
 
-    // Calculate cricket over and ball number
-    const over = Math.floor(legalBalls / 6);
-    const ball = (legalBalls % 6) + 1;
+    if (matchResult.rows[0].status !== 'live') {
+      await client.query('COMMIT');
+      return { stopped: true };
+    }
 
-    // Save the delivery
+    let cycle = await getCurrentCycle(client);
+
+    let firstInnings = await getInningsStats(client, cycle, 1);
+    let secondInnings = await getInningsStats(client, cycle, 2);
+
+    let innings = 1;
+
+    if (inningsEnded(firstInnings)) {
+      innings = 2;
+
+      const target = firstInnings.runs + 1;
+      const chaseCompleted = secondInnings.runs >= target;
+      const secondInningsEnded = inningsEnded(secondInnings);
+
+      // Both innings have finished. Begin a fresh cycle automatically.
+      if (chaseCompleted || secondInningsEnded) {
+        console.log(
+          `Cycle ${cycle} completed. ` +
+          `First innings: ${firstInnings.runs}. ` +
+          `Second innings: ${secondInnings.runs}.`
+        );
+
+        cycle += 1;
+        innings = 1;
+
+        firstInnings = {
+          deliveries: 0,
+          legalBalls: 0,
+          runs: 0,
+          wickets: 0,
+        };
+
+        secondInnings = {
+          deliveries: 0,
+          legalBalls: 0,
+          runs: 0,
+          wickets: 0,
+        };
+
+        console.log(`Starting cycle ${cycle}.`);
+      }
+    }
+
+    const stats = innings === 1 ? firstInnings : secondInnings;
+
+    const over = Math.floor(stats.legalBalls / 6);
+    const ball = (stats.legalBalls % 6) + 1;
+
+    // Sequence is global to this match, not reset between cycles.
+    const sequenceResult = await client.query(
+      `SELECT COALESCE(MAX(seq), 0) + 1 AS next_seq
+       FROM balls
+       WHERE match_id = $1`,
+      [MATCH_ID]
+    );
+
+    const seq = Number(sequenceResult.rows[0].next_seq);
+
     const savedBall = await client.query(
       `INSERT INTO balls
         (match_id, seq, cycle, innings, over, ball,
-         runs, extra, wicket, striker, bowler)
-       VALUES
-        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+         runs, extra, wicket, wicket_type, striker, bowler)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        RETURNING *`,
       [
         MATCH_ID,
         seq,
-        1,
-        1,
+        cycle,
+        innings,
         over,
         ball,
         delivery.runs,
         delivery.extra,
         delivery.wicket,
-        'Demo Batter',
-        'Demo Bowler',
+        delivery.wicket_type || null,
+        innings === 1 ? 'India Batter' : 'Australia Batter',
+        innings === 1 ? 'Australia Bowler' : 'India Bowler',
       ]
     );
 
-    // Score predictions only after the sixth legal ball
-    const isLegal =
-      delivery.extra !== 'wide' &&
-      delivery.extra !== 'no-ball';
+    const legal = isLegalDelivery(delivery.extra);
 
-    if (isLegal && ball === 6) {
-      await scoreCompletedOver(client, 1, over + 1);
+    if (legal && ball === 6) {
+      await scoreCompletedOver(client, cycle, innings, over + 1);
     }
 
     await client.query('COMMIT');
 
-    return savedBall.rows[0];
-
+    return {
+      stopped: false,
+      cycle,
+      innings,
+      ball: savedBall.rows[0],
+    };
   } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // The transaction may already have been rolled back.
+    }
 
+    throw error;
   } finally {
     client.release();
   }
 };
 
-// Start the simulator
-let simulatorRunning = false;
-let simulatorTimer = null;
+const generateBallHash = (ball) => {
+  const data = {
+    runs: Number(ball.runs),
+    extra: ball.extra || null,
+    wicket: Boolean(ball.wicket),
+  };
+
+  return createHash('sha256')
+    .update(JSON.stringify(data))
+    .digest('hex');
+};
+
+const getFallbackCommentary = (ball) => {
+  if (ball.wicket) {
+    return 'Wicket! A crucial breakthrough for the bowling side.';
+  }
+
+  if (ball.extra === 'wide') {
+    return 'Wide delivery. An extra run for the batting side.';
+  }
+
+  if (ball.extra === 'no-ball') {
+    return 'No-ball! An extra run and another delivery to come.';
+  }
+
+  const runs = Number(ball.runs);
+
+  if (runs === 6) return 'SIX! A powerful hit clears the boundary.';
+  if (runs === 4) return 'FOUR! Beautifully timed and into the boundary.';
+  if (runs === 0) return 'Dot ball! Excellent bowling pressure.';
+
+  return 'The batter rotates the strike with a quick run.';
+};
+
+const getCommentary = async (ball) => {
+  const ballHash = generateBallHash(ball);
+
+  try {
+    const cached = await pool.query(
+      'SELECT text FROM commentary_cache WHERE ball_hash = $1',
+      [ballHash]
+    );
+
+    if (cached.rowCount) {
+      return cached.rows[0].text;
+    }
+
+    const prompt = `
+You are a professional cricket commentator.
+Write one short, exciting sentence about this delivery.
+Runs: ${ball.runs}
+Extra: ${ball.extra || 'None'}
+Wicket: ${ball.wicket}
+Rules:
+- Use only the supplied information.
+- Do not invent player names or events.
+- Do not include digits or numerical statistics.
+- Keep it under 25 words.
+- Return only the commentary sentence.
+`;
+
+    const response = await generateAIResponse(prompt);
+
+    const commentary =
+      typeof response === 'string' &&
+      response.trim().length > 0 &&
+      response.trim().length <= 250 &&
+      !/\d/.test(response)
+        ? response.trim()
+        : getFallbackCommentary(ball);
+
+    await pool.query(
+      `INSERT INTO commentary_cache (ball_hash, text)
+       VALUES ($1, $2)
+       ON CONFLICT (ball_hash) DO NOTHING`,
+      [ballHash, commentary]
+    );
+
+    return commentary;
+  } catch (error) {
+    console.error('Commentary error:', error.message);
+    return getFallbackCommentary(ball);
+  }
+};
+
+const generateBallCommentary = async (ball) => {
+  try {
+    const commentary = await getCommentary(ball);
+
+    broadcastCommentary(ball.match_id, {
+      seq: Number(ball.seq),
+      text: commentary,
+    });
+  } catch (error) {
+    console.error('Commentary broadcast error:', error.message);
+  }
+};
+
+const generateNextBall = async () => {
+  if (!simulatorRunning) return;
+
+  try {
+    const result = await saveDelivery(generateDelivery());
+
+    if (result.stopped) {
+      simulatorRunning = false;
+      simulatorTimer = null;
+      console.log('Simulator stopped because the match is not live.');
+      return;
+    }
+
+    const savedBall = result.ball;
+
+    broadcastBall(savedBall);
+
+    console.log(
+      `Cycle ${result.cycle} | Innings ${result.innings} | ` +
+      `Seq ${savedBall.seq} | Over ${savedBall.over + 1}.` +
+      `${savedBall.ball} | Runs ${savedBall.runs} | ` +
+      `Wicket ${savedBall.wicket}`
+    );
+
+    // Commentary is generated independently of the delivery schedule.
+    generateBallCommentary(savedBall);
+  } catch (error) {
+    console.error('Simulator error:', error.message);
+  }
+
+  if (simulatorRunning) {
+    simulatorTimer = setTimeout(generateNextBall, BALL_INTERVAL);
+  }
+};
 
 export const startMatchSimulator = async () => {
   if (simulatorRunning) {
@@ -191,52 +443,41 @@ export const startMatchSimulator = async () => {
     return;
   }
 
-  // Verify that the demo match exists
+  // A previously completed demo match is reopened for continuous cycles.
   const match = await pool.query(
-    'SELECT id FROM matches WHERE id = $1',
+    `UPDATE matches
+     SET status = 'live'
+     WHERE id = $1
+     RETURNING id, status`,
     [MATCH_ID]
   );
 
-  if (match.rowCount === 0) {
+  if (!match.rowCount) {
     throw new Error('Demo match does not exist.');
   }
 
+  const currentCycle = await pool.query(
+    `SELECT COALESCE(MAX(cycle), 0) AS current_cycle
+     FROM balls
+     WHERE match_id = $1`,
+    [MATCH_ID]
+  );
+
+  const cycle = Math.max(
+    1,
+    Number(currentCycle.rows[0].current_cycle)
+  );
+
   simulatorRunning = true;
 
-  console.log('Krikbuzz Live simulator started.');
+  console.log(
+    `Krikbuzz Live simulator started. ` +
+    `Match: ${MATCH_ID}, current cycle: ${cycle}.`
+  );
 
-  const generateBall = async () => {
-    if (!simulatorRunning) return;
-
-    try {
-      const seq = await getNextSequence();
-      const delivery = generateDelivery();
-
-      // Save delivery and score completed over
-      const savedBall = await saveDelivery(seq, delivery);
-
-      // Broadcast the saved delivery
-      broadcastBall(savedBall);
-
-      console.log(
-        `Ball saved and broadcast: seq=${savedBall.seq}, runs=${savedBall.runs}`
-      );
-
-    } catch (error) {
-      console.error('Simulator error:', error.message);
-    }
-
-    // Generate the next delivery after 3 seconds
-    if (simulatorRunning) {
-      simulatorTimer = setTimeout(generateBall, BALL_INTERVAL);
-    }
-  };
-
-  // Generate the first delivery immediately
-  generateBall();
+  generateNextBall();
 };
 
-// Stop the simulator
 export const stopMatchSimulator = () => {
   simulatorRunning = false;
 
