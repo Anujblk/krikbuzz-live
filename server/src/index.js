@@ -33,7 +33,7 @@ const startSimulatorWithRetry = (attempt = 0) => {
 };
 
 // Start server and automatically resume the always-live demo simulator.
-httpServer.listen(PORT, () => {
+httpServer.listen(PORT,'0.0.0.0', () => {
   console.log(`Krikbuzz Live server running on port ${PORT}`);
   console.log(`WebSocket endpoint: ws://localhost:${PORT}/ws`);
   startSimulatorWithRetry();
