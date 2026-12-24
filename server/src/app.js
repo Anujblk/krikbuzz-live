@@ -17,9 +17,14 @@ import {
 const app = express();
 
 const allowedOrigins = [
+  // Local development
   'http://localhost:5173',
   'http://localhost:5174',
   'http://localhost:4173',
+
+  // Vercel production domains
+  'https://krikbuzz-live-hobby-52.vercel.app',
+  'https://krikbuzz-live-nine-hazel.vercel.app',
 ];
 
 app.use(
