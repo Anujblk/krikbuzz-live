@@ -1263,7 +1263,7 @@ function App() {
             <h2>Ball-by-ball commentary</h2>
             <p className="visually-hidden" role="status" aria-live="polite">
               {latestBall
-                ? `Latest delivery ${Number(latestBall.over) + 1}.${latestBall.ball}: ${latestBallIsWicket ? 'wicket' : `${latestBall.runs} runs`}${commentary[latestBall.seq] ? `. ${commentary[latestBall.seq]}` : ''}`
+                ? `Latest delivery ${Number(latestBall.over)}.${latestBall.ball}: ${latestBallIsWicket ? 'wicket' : `${latestBall.runs} runs`}${commentary[latestBall.seq] ? `. ${commentary[latestBall.seq]}` : ''}`
                 : 'Waiting for deliveries.'}
             </p>
 
@@ -1281,7 +1281,7 @@ function App() {
                 return (
                   <article className="ball-item" key={ball.seq}>
                     <div className="ball-number">
-                      {Number(ball.over) + 1}.{ball.ball}
+                      {Number(ball.over)}.{ball.ball}
                       {extra === 'wide' && ' WD'}
                       {extra === 'no-ball' && ' NB'}
                     </div>
