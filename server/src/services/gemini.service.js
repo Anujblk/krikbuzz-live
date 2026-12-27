@@ -20,39 +20,70 @@ const MODEL = 'gemini-3.5-flash-lite';
 const REQUEST_TIMEOUT_MS = 8000;
 
 // Reusable Gemini generation function
-export const generateAIResponse = async (prompt) => {
+export const generateAIResponse = async (prompt, options = {}) => {
   if (!ai) {
     return null;
   }
 
-  let timeout;
+  const maxRetries = Number.isSafeInteger(options.maxRetries)
+    ? Math.max(0, Math.min(options.maxRetries, 2))
+    : 0;
+  const maxOutputTokens = Number.isSafeInteger(options.maxOutputTokens)
+    ? Math.max(1, Math.min(options.maxOutputTokens, 300))
+    : 120;
+  const temperature =
+    typeof options.temperature === 'number'
+      ? Math.max(0, Math.min(options.temperature, 1))
+      : 0.3;
 
-  try {
-    const response = await Promise.race([
-      ai.models.generateContent({
-        model: MODEL,
-        contents: prompt,
-        config: {
-          temperature: 0.3,
-          maxOutputTokens: 120,
-        },
-      }),
-      new Promise((resolve, reject) => {
-        timeout = setTimeout(
-          () => reject(new Error('Gemini request timed out')),
-          REQUEST_TIMEOUT_MS
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    let timeout;
+
+    try {
+      const response = await Promise.race([
+        ai.models.generateContent({
+          model: MODEL,
+          contents: prompt,
+          config: {
+            temperature,
+            maxOutputTokens,
+          },
+        }),
+        new Promise((resolve, reject) => {
+          timeout = setTimeout(
+            () => reject(new Error('Gemini request timed out')),
+            REQUEST_TIMEOUT_MS
+          );
+          timeout.unref();
+        }),
+      ]);
+
+      return response.text?.trim() || null;
+    } catch (error) {
+      const status = Number(error.status || error.statusCode);
+      const retryable =
+        error.code === 'ECONNRESET' ||
+        error.code === 'ETIMEDOUT' ||
+        status === 429 ||
+        status >= 500;
+
+      if (attempt < maxRetries && retryable) {
+        const baseDelay = 200 * (2 ** attempt);
+        const jitter = Math.floor(Math.random() * 150);
+        await new Promise((resolve) =>
+          setTimeout(resolve, baseDelay + jitter)
         );
-        timeout.unref();
-      }),
-    ]);
+        continue;
+      }
 
-    return response.text?.trim() || null;
-  } catch (error) {
-    console.error('Gemini API error:', error.message);
-    return null;
-  } finally {
-    clearTimeout(timeout);
+      console.error('Gemini API error:', error.message);
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
   }
+
+  return null;
 };
 
 export const moderateChatMessage = async (text) => {

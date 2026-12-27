@@ -151,6 +151,10 @@ async function askMatchQuestion(matchId, token, question) {
     throw new Error(data.error || 'Unable to get an answer');
   }
 
+  if (typeof data.answer !== 'string' || !data.answer.trim()) {
+    throw new Error('The assistant returned an invalid answer.');
+  }
+
   return data.answer;
 }
 
@@ -200,13 +204,20 @@ function App() {
 
   // Ask the Match
   const [question, setQuestion] = useState('');
-  const [answer, setAnswer] = useState('');
+  const [askMessages, setAskMessages] = useState([]);
   const [askError, setAskError] = useState('');
   const [askLoading, setAskLoading] = useState(false);
 
   const lastSeqRef = useRef(0);
   const commentaryListRef = useRef(null);
+  const askSubmissionRef = useRef(false);
+  const askRequestIdRef = useRef(0);
   const matchId = match?.id;
+
+  useEffect(() => {
+    askRequestIdRef.current += 1;
+    askSubmissionRef.current = false;
+  }, [matchId, user?.id]);
 
   // ==========================================
   // LOAD MATCH INFORMATION
@@ -707,6 +718,9 @@ function App() {
   }
 
   function handleLogout() {
+    askRequestIdRef.current += 1;
+    askSubmissionRef.current = false;
+
     setToken('');
     setUser(null);
 
@@ -718,8 +732,9 @@ function App() {
     setChatError('');
 
     setQuestion('');
-    setAnswer('');
+    setAskMessages([]);
     setAskError('');
+    setAskLoading(false);
 
     setAuthSuccess('');
     setPassword('');
@@ -822,7 +837,6 @@ function App() {
     event.preventDefault();
 
     setAskError('');
-    setAnswer('');
 
     if (!token || !user) {
       setAskError('Please log in to ask a question.');
@@ -836,6 +850,9 @@ function App() {
       return;
     }
 
+    if (askSubmissionRef.current) return;
+    askSubmissionRef.current = true;
+    const requestId = ++askRequestIdRef.current;
     setAskLoading(true);
 
     try {
@@ -845,12 +862,21 @@ function App() {
         cleanQuestion
       );
 
-      setAnswer(result);
-      setQuestion('');
+      if (askRequestIdRef.current === requestId) {
+        setAskMessages((previous) =>
+          [...previous, { question: cleanQuestion, answer: result }].slice(-20)
+        );
+        setQuestion('');
+      }
     } catch (err) {
-      setAskError(err.message || 'Unable to get an answer');
+      if (askRequestIdRef.current === requestId) {
+        setAskError(err.message || 'Unable to get an answer');
+      }
     } finally {
-      setAskLoading(false);
+      if (askRequestIdRef.current === requestId) {
+        askSubmissionRef.current = false;
+        setAskLoading(false);
+      }
     }
   }
 
@@ -1456,10 +1482,19 @@ function App() {
 
             {askError && <p className="error" role="alert">{askError}</p>}
 
-            {answer && (
-              <div className="ai-answer" role="status" aria-live="polite">
-                <strong>AI Match Assistant</strong>
-                <p>{answer}</p>
+            {askMessages.length > 0 && (
+              <div className="ask-conversation" aria-label="Conversation history">
+                {askMessages.map((message, index) => (
+                  <div className="ask-turn" key={`${index}-${message.question}`}>
+                    <p className="ask-question">
+                      <strong>You asked:</strong> {message.question}
+                    </p>
+                    <div className="ai-answer" role="status" aria-live="polite">
+                      <strong>AI Match Assistant</strong>
+                      <p>{message.answer}</p>
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -1480,7 +1515,6 @@ function App() {
                   onClick={() => {
                     setQuestion(suggestion);
                     setAskError('');
-                    setAnswer('');
                   }}
                 >
                   {suggestion}

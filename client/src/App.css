@@ -896,8 +896,30 @@ p {
 
 /* Ask the Match */
 
-.ai-answer {
+.ask-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  max-height: 24rem;
   margin-top: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ask-question {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ask-question strong {
+  color: var(--text-primary);
+}
+
+.ai-answer {
+  margin-top: 0.55rem;
   padding: 1rem;
   border: 1px solid #2d6673;
   border-radius: var(--radius-md);
