@@ -365,7 +365,7 @@ function App() {
                 `Sequence gap detected. Expected ${expectedSeq}, received ${seq}.`
               );
 
-              socket.close(1011, 'Sequence gap; reconnect for replay');
+              socket.close(4000, 'Sequence gap; reconnect for replay');
               return;
             }
 
