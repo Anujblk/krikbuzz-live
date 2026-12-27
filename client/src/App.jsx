@@ -13,6 +13,11 @@ import {
 } from './services/matchApi.js';
 import { WS_URL } from './services/socketUrl.js';
 import { getMatchStats } from './utils/matchStats.js';
+import Header from './components/Header.jsx';
+import Scoreboard from './components/Scoreboard.jsx';
+import PasswordInput from './components/PasswordInput.jsx';
+import Leaderboard from './components/Leaderboard.jsx';
+import CommentaryFeed from './components/CommentaryFeed.jsx';
 
 // ==========================================
 // MAIN APP
@@ -65,7 +70,6 @@ function App() {
   const [askLoading, setAskLoading] = useState(false);
 
   const lastSeqRef = useRef(0);
-  const commentaryListRef = useRef(null);
   const askSubmissionRef = useRef(false);
   const askRequestIdRef = useRef(0);
   const matchId = match?.id;
@@ -391,17 +395,6 @@ function App() {
     recentBalls,
   } = getMatchStats(match, balls, commentary);
 
-  useEffect(() => {
-    const list = commentaryListRef.current;
-
-    if (list) {
-      list.scrollTop = list.scrollHeight;
-    }
-  }, [
-    latestBall?.seq,
-    latestCommentary,
-  ]);
-
   // ==========================================
   // LOGIN
   // ==========================================
@@ -663,16 +656,7 @@ function App() {
 
       {/* HEADER */}
 
-      <header className="topbar">
-        <h1>
-          KRIKBUZZ <span>LIVE</span>
-        </h1>
-
-        <div className="connection">
-          <span className={connection === 'Live' ? 'live-dot' : 'offline-dot'} />
-          <span aria-live="polite">{connection}</span>
-        </div>
-      </header>
+      <Header connection={connection} />
 
       {error && <p className="error" role="alert">{error}</p>}
 
@@ -685,121 +669,26 @@ function App() {
 
           {/* SCOREBOARD */}
 
-          <section className="score-card">
-            <p className="match-label">SIMULATED MATCH CENTRE</p>
-
-            <div className="innings-banner">
-              <span>{battingTeam.toUpperCase()} BATTING</span>
-              <span aria-hidden="true">·</span>
-              <span>{inningsLabel}</span>
-            </div>
-
-            <div className="teams">
-              <h2>{team1}</h2>
-              <span>VS</span>
-              <h2>{team2}</h2>
-            </div>
-
-            <div className="score">
-              <strong>{totalRuns}/{totalWickets}</strong>
-              <p>{overs} Overs</p>
-            </div>
-
-            {isChase && (
-              <div
-                className="chase-summary"
-              >
-                {runsRequired > 0 ? (
-                  <>
-                    <strong className="chase-target">
-                      {bowlingTeam} set a target of {target}
-                    </strong>
-
-                    <span className="chase-demand">
-                      {battingTeam} need {runsRequired} runs from {ballsRemaining} balls
-                    </span>
-
-                    <span className="chase-rate">
-                      Required run rate: {requiredRunRate}
-                    </span>
-                  </>
-                ) : (
-                  <strong>{battingTeam} have reached the target of {target}!</strong>
-                )}
-              </div>
-            )}
-
-            <div className="stats">
-              <div>
-                <span>RUN RATE</span>
-                <strong>{runRate}</strong>
-              </div>
-
-              <div>
-                <span>DELIVERIES</span>
-                <strong>{currentBalls.length}</strong>
-              </div>
-
-              <div>
-                <span>STATUS</span>
-                <strong>{matchStatus === 'completed' ? 'Completed' : 'Live'}</strong>
-              </div>
-            </div>
-
-            <section
-              className="delivery-breakdown"
-              aria-labelledby="delivery-breakdown-heading"
-            >
-              <div className="delivery-breakdown-header">
-                <h3 id="delivery-breakdown-heading">Delivery Breakdown</h3>
-                <span className="delivery-total">
-                  {deliveryBreakdown.total} total
-                </span>
-              </div>
-
-              <div
-                className="delivery-breakdown-bar"
-                role="img"
-                aria-label={
-                  `${deliveryBreakdown.total} total deliveries: ` +
-                  `${deliveryBreakdown.legal} legal, ` +
-                  `${deliveryBreakdown.wides} wides, ` +
-                  `${deliveryBreakdown.noBalls} no-balls`
-                }
-              >
-                <span
-                  className="delivery-segment delivery-segment-legal"
-                  style={{ width: deliveryWidth(deliveryBreakdown.legal) }}
-                />
-                <span
-                  className="delivery-segment delivery-segment-wide"
-                  style={{ width: deliveryWidth(deliveryBreakdown.wides) }}
-                />
-                <span
-                  className="delivery-segment delivery-segment-no-ball"
-                  style={{ width: deliveryWidth(deliveryBreakdown.noBalls) }}
-                />
-              </div>
-
-              <ul className="delivery-breakdown-legend">
-                <li>
-                  <span className="delivery-legend-indicator delivery-segment-legal" />
-                  <span>Legal</span>
-                  <strong>{deliveryBreakdown.legal}</strong>
-                </li>
-                <li>
-                  <span className="delivery-legend-indicator delivery-segment-wide" />
-                  <span>Wides</span>
-                  <strong>{deliveryBreakdown.wides}</strong>
-                </li>
-                <li>
-                  <span className="delivery-legend-indicator delivery-segment-no-ball" />
-                  <span>No-balls</span>
-                  <strong>{deliveryBreakdown.noBalls}</strong>
-                </li>
-              </ul>
-            </section>
-          </section>
+          <Scoreboard
+            battingTeam={battingTeam}
+            inningsLabel={inningsLabel}
+            team1={team1}
+            team2={team2}
+            totalRuns={totalRuns}
+            totalWickets={totalWickets}
+            overs={overs}
+            isChase={isChase}
+            runsRequired={runsRequired}
+            bowlingTeam={bowlingTeam}
+            target={target}
+            ballsRemaining={ballsRemaining}
+            requiredRunRate={requiredRunRate}
+            currentBalls={currentBalls}
+            runRate={runRate}
+            matchStatus={matchStatus}
+            deliveryBreakdown={deliveryBreakdown}
+            deliveryWidth={deliveryWidth}
+          />
 
           {/* ACCOUNT */}
 
@@ -874,27 +763,16 @@ function App() {
                     <label className="visually-hidden" htmlFor="login-password">
                       Password
                     </label>
-                    <div className="password-wrapper">
-                      <input
-                        id="login-password"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Password"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        autoComplete="current-password"
-                        required
-                      />
-
-                      <button
-                        type="button"
-                        className="password-toggle"
-                        onClick={() => setShowPassword((previous) => !previous)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        aria-pressed={showPassword}
-                      >
-                        {showPassword ? '🙈' : '👁'}
-                      </button>
-                    </div>
+                    <PasswordInput
+                      id="login-password"
+                      placeholder="Password"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      autoComplete="current-password"
+                      required
+                      showPassword={showPassword}
+                      onToggle={() => setShowPassword((previous) => !previous)}
+                    />
 
                     <button type="submit" disabled={authLoading}>
                       {authLoading ? 'Logging in...' : 'Login'}
@@ -934,53 +812,31 @@ function App() {
                     <label className="visually-hidden" htmlFor="register-password">
                       Create password
                     </label>
-                    <div className="password-wrapper">
-                      <input
-                        id="register-password"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Create password (minimum 8 characters)"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        autoComplete="new-password"
-                        minLength={8}
-                        required
-                      />
-
-                      <button
-                        type="button"
-                        className="password-toggle"
-                        onClick={() => setShowPassword((previous) => !previous)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                        aria-pressed={showPassword}
-                      >
-                        {showPassword ? '🙈' : '👁'}
-                      </button>
-                    </div>
+                    <PasswordInput
+                      id="register-password"
+                      placeholder="Create password (minimum 8 characters)"
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      autoComplete="new-password"
+                      minLength={8}
+                      required
+                      showPassword={showPassword}
+                      onToggle={() => setShowPassword((previous) => !previous)}
+                    />
 
                     <label className="visually-hidden" htmlFor="confirm-password">
                       Confirm password
                     </label>
-                    <div className="password-wrapper">
-                      <input
-                        id="confirm-password"
-                        type={showConfirmPassword ? 'text' : 'password'}
-                        placeholder="Confirm password"
-                        value={confirmPassword}
-                        onChange={(event) => setConfirmPassword(event.target.value)}
-                        autoComplete="new-password"
-                        required
-                      />
-
-                      <button
-                        type="button"
-                        className="password-toggle"
-                        onClick={() => setShowConfirmPassword((previous) => !previous)}
-                        aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                        aria-pressed={showConfirmPassword}
-                      >
-                        {showConfirmPassword ? '🙈' : '👁'}
-                      </button>
-                    </div>
+                    <PasswordInput
+                      id="confirm-password"
+                      placeholder="Confirm password"
+                      value={confirmPassword}
+                      onChange={(event) => setConfirmPassword(event.target.value)}
+                      autoComplete="new-password"
+                      required
+                      showPassword={showConfirmPassword}
+                      onToggle={() => setShowConfirmPassword((previous) => !previous)}
+                    />
 
                     <p className="auth-note">
                       New accounts are automatically assigned the Fan role.
@@ -1056,104 +912,21 @@ function App() {
 
           {/* LEADERBOARD */}
 
-          <section className="feed-card">
-            <h2>Leaderboard</h2>
-            <p>Top players based on prediction points.</p>
-
-            {leaderboardError && (
-              <p className="error" role="alert">{leaderboardError}</p>
-            )}
-
-            {!leaderboardError && leaderboard.length === 0 && (
-              <p>
-                {leaderboardLoading
-                  ? 'Loading leaderboard...'
-                  : 'No leaderboard entries available yet.'}
-              </p>
-            )}
-
-            {leaderboard.length > 0 && (
-              <div className="leaderboard-list">
-                <div className="leaderboard-header">
-                  <span>Rank</span>
-                  <span>Player</span>
-                  <span>Points</span>
-                </div>
-
-                {leaderboard.map((player, index) => (
-                  <div
-                    className="leaderboard-row"
-                    key={player.user_id || index}
-                  >
-                    <strong>#{index + 1}</strong>
-
-                    <div className="leaderboard-player">
-                      <strong>{player.name || 'Player'}</strong>
-                      <small>
-                        {player.predictions_count ?? 0} predictions
-                      </small>
-                    </div>
-
-                    <strong className="leaderboard-points">
-                      {player.points ?? 0}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+          <Leaderboard
+            leaderboard={leaderboard}
+            leaderboardLoading={leaderboardLoading}
+            leaderboardError={leaderboardError}
+          />
 
           {/* BALL-BY-BALL COMMENTARY */}
 
-          <section className="feed-card commentary-card">
-            <h2>Ball-by-ball commentary</h2>
-            <p className="visually-hidden" role="status" aria-live="polite">
-              {latestBall
-                ? `Latest delivery ${Number(latestBall.over)}.${latestBall.ball}: ${latestBallIsWicket ? 'wicket' : `${latestBall.runs} runs`}${commentary[latestBall.seq] ? `. ${commentary[latestBall.seq]}` : ''}`
-                : 'Waiting for deliveries.'}
-            </p>
-
-            <div className="commentary-list" ref={commentaryListRef}>
-              {recentBalls.length === 0 && (
-                <p>Waiting for deliveries...</p>
-              )}
-
-              {[...recentBalls].reverse().map((ball) => {
-                const extra = String(ball.extra || '')
-                  .toLowerCase()
-                  .trim()
-                  .replace(/_/g, '-');
-
-                return (
-                  <article className="ball-item" key={ball.seq}>
-                    <div className="ball-number">
-                      {Number(ball.over)}.{ball.ball}
-                      {extra === 'wide' && ' WD'}
-                      {extra === 'no-ball' && ' NB'}
-                    </div>
-
-                    <div className="ball-details">
-                      <strong>
-                        {ball.wicket === true || ball.wicket === 'true'
-                          ? 'WICKET!'
-                          : `${ball.runs} run(s)`}
-                      </strong>
-
-                      <p>
-                        {ball.striker || 'Batter'} vs {ball.bowler || 'Bowler'}
-                      </p>
-
-                      {commentary[ball.seq] && (
-                        <p className="ai-commentary">
-                          {commentary[ball.seq]}
-                        </p>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
+          <CommentaryFeed
+            latestBall={latestBall}
+            latestBallIsWicket={latestBallIsWicket}
+            latestCommentary={latestCommentary}
+            commentary={commentary}
+            recentBalls={recentBalls}
+          />
 
           {/* FAN CHAT */}
 
