@@ -235,6 +235,106 @@ p {
   overflow-wrap: anywhere;
 }
 
+.delivery-breakdown {
+  min-width: 0;
+  margin-top: 1.25rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.delivery-breakdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.8rem;
+}
+
+.delivery-breakdown-header h3 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.delivery-total {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.delivery-breakdown-bar {
+  display: flex;
+  width: 100%;
+  height: 0.7rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+}
+
+.delivery-segment {
+  display: block;
+  height: 100%;
+  flex: 0 0 auto;
+}
+
+.delivery-segment-legal {
+  background: var(--accent-cyan);
+}
+
+.delivery-segment-wide {
+  background: var(--delivery-wide);
+}
+
+.delivery-segment-no-ball {
+  background: var(--delivery-no-ball);
+}
+
+.delivery-breakdown-legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delivery-breakdown-legend li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.delivery-breakdown-legend li:nth-child(2) {
+  justify-content: center;
+}
+
+.delivery-breakdown-legend li:nth-child(3) {
+  justify-content: flex-end;
+}
+
+.delivery-legend-indicator {
+  width: 0.55rem;
+  height: 0.55rem;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.delivery-breakdown-legend strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Shared cards and sections */
 
 .feed-card {
@@ -930,6 +1030,25 @@ textarea:focus-visible {
 
   .stats strong {
     font-size: 0.9rem;
+  }
+
+  .delivery-breakdown {
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+  }
+
+  .delivery-breakdown-legend {
+    gap: 0.2rem;
+  }
+
+  .delivery-breakdown-legend li {
+    gap: 0.25rem;
+    font-size: 0.72rem;
+  }
+
+  .delivery-legend-indicator {
+    width: 0.5rem;
+    height: 0.5rem;
   }
 
   .feed-card {

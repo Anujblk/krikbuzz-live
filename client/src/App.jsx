@@ -521,6 +521,27 @@ function App() {
       )
     : [];
 
+  const deliveryBreakdown = currentBalls.reduce(
+    (counts, ball) => {
+      const extra = String(ball.extra || '')
+        .toLowerCase()
+        .trim()
+        .replace(/_/g, '-');
+
+      if (extra === 'wide') {
+        counts.wides += 1;
+      } else if (extra === 'no-ball') {
+        counts.noBalls += 1;
+      } else {
+        counts.legal += 1;
+      }
+
+      counts.total += 1;
+      return counts;
+    },
+    { total: 0, legal: 0, wides: 0, noBalls: 0 }
+  );
+
   const totalRuns = currentBalls.reduce(
     (total, ball) => total + Number(ball.runs || 0),
     0
@@ -530,14 +551,11 @@ function App() {
     (ball) => ball.wicket === true || ball.wicket === 'true'
   ).length;
 
-  const legalBalls = currentBalls.filter((ball) => {
-    const extra = String(ball.extra || '')
-      .toLowerCase()
-      .trim()
-      .replace(/_/g, '-');
-
-    return !['wide', 'no-ball'].includes(extra);
-  }).length;
+  const legalBalls = deliveryBreakdown.legal;
+  const deliveryWidth = (count) =>
+    deliveryBreakdown.total > 0
+      ? `${(count / deliveryBreakdown.total) * 100}%`
+      : '0%';
 
   const overs = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
 
@@ -927,6 +945,60 @@ function App() {
                 <strong>{matchStatus === 'completed' ? 'Completed' : 'Live'}</strong>
               </div>
             </div>
+
+            <section
+              className="delivery-breakdown"
+              aria-labelledby="delivery-breakdown-heading"
+            >
+              <div className="delivery-breakdown-header">
+                <h3 id="delivery-breakdown-heading">Delivery Breakdown</h3>
+                <span className="delivery-total">
+                  {deliveryBreakdown.total} total
+                </span>
+              </div>
+
+              <div
+                className="delivery-breakdown-bar"
+                role="img"
+                aria-label={
+                  `${deliveryBreakdown.total} total deliveries: ` +
+                  `${deliveryBreakdown.legal} legal, ` +
+                  `${deliveryBreakdown.wides} wides, ` +
+                  `${deliveryBreakdown.noBalls} no-balls`
+                }
+              >
+                <span
+                  className="delivery-segment delivery-segment-legal"
+                  style={{ width: deliveryWidth(deliveryBreakdown.legal) }}
+                />
+                <span
+                  className="delivery-segment delivery-segment-wide"
+                  style={{ width: deliveryWidth(deliveryBreakdown.wides) }}
+                />
+                <span
+                  className="delivery-segment delivery-segment-no-ball"
+                  style={{ width: deliveryWidth(deliveryBreakdown.noBalls) }}
+                />
+              </div>
+
+              <ul className="delivery-breakdown-legend">
+                <li>
+                  <span className="delivery-legend-indicator delivery-segment-legal" />
+                  <span>Legal</span>
+                  <strong>{deliveryBreakdown.legal}</strong>
+                </li>
+                <li>
+                  <span className="delivery-legend-indicator delivery-segment-wide" />
+                  <span>Wides</span>
+                  <strong>{deliveryBreakdown.wides}</strong>
+                </li>
+                <li>
+                  <span className="delivery-legend-indicator delivery-segment-no-ball" />
+                  <span>No-balls</span>
+                  <strong>{deliveryBreakdown.noBalls}</strong>
+                </li>
+              </ul>
+            </section>
           </section>
 
           {/* ACCOUNT */}
