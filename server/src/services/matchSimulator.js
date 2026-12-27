@@ -428,6 +428,13 @@ const generateNextBall = async () => {
 
     broadcastBall(savedBall);
 
+    await pool.query(
+      `INSERT INTO revealed_deliveries (match_id, seq)
+       VALUES ($1, $2)
+       ON CONFLICT (match_id, seq) DO NOTHING`,
+      [savedBall.match_id, savedBall.seq]
+    );
+
     console.log(
       `Cycle ${result.cycle} | Innings ${result.innings} | ` +
       `Seq ${savedBall.seq} | Over ${savedBall.over + 1}.` +
