@@ -1,162 +1,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 import './App.css';
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || '/api';
-
-const WS_PROTOCOL =
-  window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-
-const WS_URL =
-  import.meta.env.VITE_WS_URL ||
-  `${WS_PROTOCOL}//${window.location.host}/ws`;
-
-// ==========================================
-// API HELPERS
-// ==========================================
-
-async function getMatches() {
-  const response = await fetch(`${API_BASE_URL}/matches`);
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Unable to fetch matches');
-  }
-
-  return data;
-}
-
-async function getMatchBalls(matchId, since = 0) {
-  const response = await fetch(
-    `${API_BASE_URL}/matches/${matchId}/balls?since=${since}`
-  );
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      data.message || data.error || 'Unable to fetch match balls'
-    );
-  }
-
-  return data;
-}
-
-async function loginUser(email, password) {
-  const response = await fetch(`${API_BASE_URL}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Login failed');
-  }
-
-  return data;
-}
-
-async function registerUser(name, email, password) {
-  const response = await fetch(`${API_BASE_URL}/auth/signup`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, email, password }),
-  });
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Registration failed');
-  }
-
-  return data;
-}
-
-async function submitPrediction(matchId, token, innings, over, bucket) {
-  const response = await fetch(
-    `${API_BASE_URL}/matches/${matchId}/predictions`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ innings, over, bucket }),
-    }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Unable to submit prediction');
-  }
-
-  return data;
-}
-
-async function getLeaderboard(matchId) {
-  const response = await fetch(
-    `${API_BASE_URL}/matches/${matchId}/leaderboard`
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Unable to fetch leaderboard');
-  }
-
-  return data;
-}
-
-async function sendChatMessage(matchId, token, text) {
-  const response = await fetch(
-    `${API_BASE_URL}/matches/${matchId}/chat`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ text }),
-    }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Unable to send message');
-  }
-
-  return data.chat;
-}
-
-async function askMatchQuestion(matchId, token, question) {
-  const response = await fetch(
-    `${API_BASE_URL}/matches/${matchId}/ask`,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ question }),
-    }
-  );
-
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.error || 'Unable to get an answer');
-  }
-
-  if (typeof data.answer !== 'string' || !data.answer.trim()) {
-    throw new Error('The assistant returned an invalid answer.');
-  }
-
-  return data.answer;
-}
+import {
+  askMatchQuestion,
+  getLeaderboard,
+  getMatchBalls,
+  getMatches,
+  loginUser,
+  registerUser,
+  sendChatMessage,
+  submitPrediction,
+} from './services/matchApi.js';
+import { WS_URL } from './services/socketUrl.js';
+import { getMatchStats } from './utils/matchStats.js';
 
 // ==========================================
 // MAIN APP
@@ -508,114 +364,32 @@ function App() {
     };
   }, [matchId]);
 
-  // ==========================================
-  // SCOREBOARD CALCULATIONS
-  // ==========================================
-
-  const latestBall = [...balls].sort(
-    (a, b) => Number(b.seq) - Number(a.seq)
-  )[0];
-  const latestCommentary = latestBall
-    ? commentary[latestBall.seq]
-    : null;
-  const latestBallIsWicket =
-    latestBall?.wicket === true || latestBall?.wicket === 'true';
-
-  const currentCycle = Number(latestBall?.cycle ?? 1);
-  const currentInnings = Number(latestBall?.innings ?? 1);
-
-  const currentBalls = latestBall
-    ? balls.filter(
-        (ball) =>
-          Number(ball.cycle) === currentCycle &&
-          Number(ball.innings) === currentInnings
-      )
-    : [];
-
-  const deliveryBreakdown = currentBalls.reduce(
-    (counts, ball) => {
-      const extra = String(ball.extra || '')
-        .toLowerCase()
-        .trim()
-        .replace(/_/g, '-');
-
-      if (extra === 'wide') {
-        counts.wides += 1;
-      } else if (extra === 'no-ball') {
-        counts.noBalls += 1;
-      } else {
-        counts.legal += 1;
-      }
-
-      counts.total += 1;
-      return counts;
-    },
-    { total: 0, legal: 0, wides: 0, noBalls: 0 }
-  );
-
-  const totalRuns = currentBalls.reduce(
-    (total, ball) => total + Number(ball.runs || 0),
-    0
-  );
-
-  const totalWickets = currentBalls.filter(
-    (ball) => ball.wicket === true || ball.wicket === 'true'
-  ).length;
-
-  const legalBalls = deliveryBreakdown.legal;
-  const deliveryWidth = (count) =>
-    deliveryBreakdown.total > 0
-      ? `${(count / deliveryBreakdown.total) * 100}%`
-      : '0%';
-
-  const overs = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
-
-  const runRate =
-    legalBalls > 0
-      ? (totalRuns / (legalBalls / 6)).toFixed(2)
-      : '0.00';
-
-  const teams = match?.teams || {};
-  const team1 = teams.team1?.name || 'Team 1';
-  const team2 = teams.team2?.name || 'Team 2';
-
-  // The demo simulator bats team1 in innings 1 and team2 in innings 2.
-  const battingTeam = currentInnings === 1 ? team1 : team2;
-  const bowlingTeam = currentInnings === 1 ? team2 : team1;
-  const inningsLabel = currentInnings === 1 ? '1ST INNINGS' : '2ND INNINGS';
-
-  const firstInningsRuns = balls
-    .filter(
-      (ball) =>
-        Number(ball.cycle) === currentCycle &&
-        Number(ball.innings) === 1
-    )
-    .reduce((total, ball) => total + Number(ball.runs || 0), 0);
-
-  const target = firstInningsRuns + 1;
-  const runsRequired = Math.max(target - totalRuns, 0);
-  const ballsRemaining = Math.max(120 - legalBalls, 0);
-
-  const requiredRunRate =
-    currentInnings === 2 && ballsRemaining > 0
-      ? (runsRequired / (ballsRemaining / 6)).toFixed(2)
-      : '—';
-
-  const matchStatus = String(match?.status || 'live').toLowerCase();
-  const isChase = currentInnings === 2;
-
-  const completedOvers = Math.floor(legalBalls / 6);
-  const currentOverStarted =
-    latestBall &&
-    Number(latestBall.over) >= completedOvers;
-  const nextOver =
-    legalBalls % 6 === 0 && !currentOverStarted
-      ? completedOvers + 1
-      : completedOvers + 2;
-
-  const recentBalls = [...currentBalls]
-    .sort((a, b) => Number(b.seq) - Number(a.seq))
-    .slice(0, 20);
+  const {
+    latestBall,
+    latestCommentary,
+    latestBallIsWicket,
+    currentInnings,
+    currentBalls,
+    deliveryBreakdown,
+    totalRuns,
+    totalWickets,
+    deliveryWidth,
+    overs,
+    runRate,
+    team1,
+    team2,
+    battingTeam,
+    bowlingTeam,
+    inningsLabel,
+    target,
+    runsRequired,
+    ballsRemaining,
+    requiredRunRate,
+    matchStatus,
+    isChase,
+    nextOver,
+    recentBalls,
+  } = getMatchStats(match, balls, commentary);
 
   useEffect(() => {
     const list = commentaryListRef.current;
