@@ -870,24 +870,7 @@ function App() {
           <section className="score-card">
             <p className="match-label">SIMULATED MATCH CENTRE</p>
 
-            <div
-              className="innings-banner"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                margin: '8px auto 16px',
-                padding: '8px 14px',
-                borderRadius: '999px',
-                background: 'rgba(218, 166, 61, 0.12)',
-                border: '1px solid rgba(218, 166, 61, 0.35)',
-                color: '#e0ad45',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-              }}
-            >
+            <div className="innings-banner">
               <span>{battingTeam.toUpperCase()} BATTING</span>
               <span aria-hidden="true">·</span>
               <span>{inningsLabel}</span>
@@ -907,27 +890,18 @@ function App() {
             {isChase && (
               <div
                 className="chase-summary"
-                style={{
-                  margin: '14px auto 20px',
-                  padding: '12px 16px',
-                  maxWidth: '520px',
-                  borderRadius: '12px',
-                  background: 'rgba(255, 255, 255, 0.045)',
-                  border: '1px solid rgba(255, 255, 255, 0.09)',
-                  textAlign: 'center',
-                }}
               >
                 {runsRequired > 0 ? (
                   <>
-                    <strong style={{ display: 'block', fontSize: '1rem' }}>
+                    <strong className="chase-target">
                       {bowlingTeam} set a target of {target}
                     </strong>
 
-                    <span style={{ display: 'block', marginTop: '6px', color: '#b7bbc5' }}>
+                    <span className="chase-demand">
                       {battingTeam} need {runsRequired} runs from {ballsRemaining} balls
                     </span>
 
-                    <span style={{ display: 'block', marginTop: '4px', color: '#e0ad45', fontWeight: 600 }}>
+                    <span className="chase-rate">
                       Required run rate: {requiredRunRate}
                     </span>
                   </>
